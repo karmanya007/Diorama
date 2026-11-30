@@ -196,6 +196,7 @@ export const editorAddAsset = (dir, source) => invoke('editor_add_asset', { dir,
 export const editorFonts = () => invoke('editor_fonts');
 export const editorAddFont = (dir, family, bold, italic) => invoke('editor_add_font', { dir, family, bold, italic });
 export const editorEffects = () => invoke('editor_effects');
+export const editorParticles = () => invoke('editor_particles');
 export const editorPicture = (dir) => invoke('editor_picture', { dir });
 
 export const previewStart = (dir) => invoke('preview_start', { dir });

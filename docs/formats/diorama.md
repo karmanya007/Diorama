@@ -31,7 +31,7 @@ Paths in the document are relative to the folder and use `/`. Anything that lead
 
 | Key | Meaning | Default |
 |---|---|---|
-| `type` | `image`, `video`, `color`, `text` or `adjustment` (required). | |
+| `type` | `image`, `video`, `color`, `text`, `particles` or `adjustment` (required). | |
 | `id`, `name` | `id` is the editor's and stays; `name` is the user's. | |
 | `visible` | | `true` |
 | `position` | The layer's middle (text: its anchor), in pixels from the wallpaper's middle; x to the right, y down. | `[0, 0]` |
@@ -62,6 +62,17 @@ By type:
 | | `align` | `left`, `center`, `right` of `position`. | `center` |
 | | `vertical-align` | `top`, `middle`, `bottom`. | `middle` |
 | | `max-width`, `max-lines`, `ellipsis` | Wrapping; `ellipsis` marks text that did not fit. | none, none, `true` |
+
+| `particles` | `preset` | `snow`, `rain`, `fireflies`, `embers`, `dust`, `bubbles`, `sparkles` or `petals`. | `snow` |
+| | `amount` | How many, 0 to 10 times the preset's. | `1` |
+| | `size`, `speed` | 0.05 to 20, and 0 to 20, times the preset's. | `1` |
+| | `color` | Multiplied into the preset's colours. | white |
+| | `area` | `[w, h]` around `position` where they appear; falling ones appear at its top and rising ones at its bottom, and they cross it. Turning the layer turns their way. | the wallpaper |
+| | `music` | `true`: more of them with louder sound. | `false` |
+| | `cursor` | `none`, `follow` or `avoid`. | `none` |
+| | `image` | A picture each particle is drawn with, instead of the preset's own. | |
+
+Particles take no effects. At most 20 000 a layer.
 
 An `adjustment` applies its effects to everything below it. It covers the whole wallpaper: `position`, `scale`, `rotation` and `depth` do not count.
 

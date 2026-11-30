@@ -4,6 +4,7 @@ All notable changes to Diorama are listed here. Versions follow [Semantic Versio
 
 ## Unreleased
 
+- The editor: particles (snow, rain, fireflies, embers, dust, bubbles, sparkles, petals) with their amount, size, speed, colour and area, more of them with music, and following or avoiding the cursor. Below the picture, how long a frame takes to draw.
 - The editor: values can move between keyframes (with a timeline) or follow the sound, and you choose what viewers may change. *Lanterns* in the examples uses each.
 
 ## 1.3.0 (2026-11-25)

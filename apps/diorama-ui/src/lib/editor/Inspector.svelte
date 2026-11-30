@@ -18,6 +18,7 @@
     ['3440x1440', '3440 × 1440 (wide)'],
     ['1080x1920', '1080 × 1920 (upright)'],
   ];
+  const CURSOR = [['none', 'Ignores it'], ['follow', 'Follows it'], ['avoid', 'Keeps away']];
   const ALIGN = [['left', 'Left'], ['center', 'Centre'], ['right', 'Right']];
   const VALIGN = [['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']];
   const GROUPS = { blur: 'Blur', color: 'Colour', style: 'Style', motion: 'Motion', shape: 'Shape' };
@@ -26,6 +27,7 @@
   const place = $derived(layer ? editor.place(layer) : null);
   const placed = $derived(layer && layer.type !== 'adjustment');
   const sized = $derived(layer && ['image', 'video', 'color'].includes(layer.type));
+  const effectsAllowed = $derived(layer && layer.type !== 'particles');
   const groups = $derived(Object.entries(GROUPS).map(([id, label]) => [label, editor.effects.filter((e) => e.group === id)]));
 
   // Leaves out what is as it would be without it.
@@ -132,6 +134,21 @@
           <Field label="Smooth" kind="flag" value={get('smooth', true)} onchange={set('smooth', true)} />
         {/if}
       </section>
+    {:else if layer.type === 'particles'}
+      <section>
+        <Field label="Kind" kind="choice" choices={editor.particles.map((p) => [p.name, p.label])} value={get('preset', 'snow')} onchange={(v) => editor.edit(layer.id, (l) => { l.preset = v; const old = editor.particles.find((p) => p.label === l.name); if (!l.name || old) l.name = editor.particles.find((p) => p.name === v)?.label; })} />
+        <p class="note">{editor.particles.find((p) => p.name === get('preset', 'snow'))?.about ?? ''}</p>
+        <Field label="Amount" value={get('amount', 1)} {editor} link={link('amount', false)} min={0} max={10} step={0.05} onchange={set('amount', 1)} ondone={done} />
+        <Field label="Size" value={get('size', 1)} {editor} link={link('size', false)} min={0.05} max={10} step={0.05} onchange={set('size', 1)} ondone={done} />
+        <Field label="Speed" value={get('speed', 1)} {editor} link={link('speed', false)} min={0} max={10} step={0.05} onchange={set('speed', 1)} ondone={done} />
+        <Field label="Colour" kind="color" value={get('color', '#ffffff')} {editor} link={link('color')} onchange={set('color', '#ffffff')} ondone={done} />
+        <Field label="Where" kind="pair" value={editor.value(layer.area, editor.size)} min={1} max={100000} step={1} unit="px" onchange={(v) => editor.edit(layer.id, (l) => (l.area = v), 'area')} ondone={done} />
+        <Field label="With music" kind="flag" value={get('music', false)} {editor} link={link('music', false)} onchange={set('music', false)} />
+        <Field label="Cursor" kind="choice" choices={CURSOR} value={get('cursor', 'none')} onchange={set('cursor', 'none')} />
+        <Field label="Picture" kind="file" value={layer.image ?? ''} onpick={() => pickAsset('image', set('image'))} />
+        {#if layer.image}<button class="link" onclick={() => set('image')(undefined)}>Use the built-in picture</button>{/if}
+        <p class="note">They appear in “Where” (from the position, before turning): turn the layer to change the way they go.</p>
+      </section>
     {:else if layer.type === 'color'}
       <section>
         <Field label="Colour" kind="color" value={get('color', '#ffffff')} {editor} link={link('color')} onchange={set('color', '#ffffff')} ondone={done} />
@@ -157,9 +174,12 @@
       <h3>Look</h3>
       <Field label="Visible" kind="flag" value={get('visible', true) !== false} {editor} link={link('visible', false)} onchange={set('visible', true)} />
       <Field label="Opacity" value={get('opacity', 1)} {editor} link={link('opacity')} onchange={set('opacity', 1)} ondone={done} />
-      <Field label="Blend" kind="choice" choices={BLENDS} value={get('blend', 'normal')} {editor} link={link('blend', false)} onchange={set('blend', 'normal')} />
+{#if layer.type !== 'particles'}
+              <Field label="Blend" kind="choice" choices={BLENDS} value={get('blend', 'normal')} {editor} link={link('blend', false)} onchange={set('blend', 'normal')} />
+      {/if}
     </section>
 
+    {#if effectsAllowed}
     <section>
       <h3>Effects</h3>
       {#each layer.effects ?? [] as e, i (i)}
@@ -204,6 +224,7 @@
         {/each}
       </select>
     </section>
+    {/if}
   {:else}
     <h2>Wallpaper</h2>
     <section>
@@ -295,6 +316,15 @@
 
   .small {
     padding: 0 6px;
+  }
+
+  .link {
+    border: none;
+    background: none;
+    padding: 0;
+    font-size: 12px;
+    color: var(--accent);
+    align-self: flex-start;
   }
 
   .note {

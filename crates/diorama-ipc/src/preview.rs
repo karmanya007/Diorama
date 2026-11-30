@@ -64,6 +64,10 @@ pub enum Event {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         error: Option<String>,
     },
+    /// What drawing costs, now and then: milliseconds a frame takes on
+    /// average (scripts, videos, drawing and reading it back), and how many
+    /// particles there are.
+    Cost { ms: f32, particles: u32 },
     /// The preview ends.
     Error { message: String },
 }

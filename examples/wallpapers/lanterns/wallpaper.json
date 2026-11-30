@@ -1502,6 +1502,25 @@
       }
     },
     {
+      "id": "fireflies",
+      "name": "Fireflies",
+      "type": "particles",
+      "preset": "fireflies",
+      "area": [
+        2600,
+        520
+      ],
+      "position": [
+        0,
+        470
+      ],
+      "amount": 0.35,
+      "size": 0.8,
+      "color": "#ffd27a",
+      "depth": 0.6,
+      "cursor": "follow"
+    },
+    {
       "id": "near",
       "name": "Near hills",
       "type": "image",

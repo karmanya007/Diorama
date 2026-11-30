@@ -13,6 +13,7 @@ pub mod edit;
 mod effects;
 mod fields;
 pub mod package;
+mod particles;
 mod picture;
 
 use std::collections::BTreeMap;
@@ -26,6 +27,7 @@ use serde_json::Value;
 pub use assets::{Assets, Folder, Memory};
 pub use compile::{Cache, Compiled, LayerInfo, VERSION};
 pub use effects::{Effect, Kind, Setting, effects};
+pub use particles::{ParticlePreset, particle_presets};
 
 /// The document's file name.
 pub const DOCUMENT: &str = "wallpaper.json";

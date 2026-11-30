@@ -183,7 +183,7 @@ fn the_examples_use_all_their_layers() {
         return;
     }
     let examples = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/wallpapers");
-    for (name, layers, moving) in [("ridges", 9, 0), ("lanterns", 19, 15)] {
+    for (name, layers, moving) in [("ridges", 9, 0), ("lanterns", 20, 15)] {
         let dir = examples.join(name);
         assert!(diorama_project::is_project(&dir));
         let scene =

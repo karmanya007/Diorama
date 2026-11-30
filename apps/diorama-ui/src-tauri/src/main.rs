@@ -214,6 +214,7 @@ fn main() {
             editor::editor_save_project,
             editor::editor_add_asset,
             editor::editor_effects,
+            editor::editor_particles,
             editor::editor_fonts,
             editor::editor_add_font,
             editor::editor_picture

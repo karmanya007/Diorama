@@ -209,6 +209,11 @@
       <div class="failure muted">Drawing…</div>
     {/if}
   </div>
+  {#if editor.cost}
+    <span class="cost muted" class:heavy={editor.cost.ms > 12} title="How long the preview takes to draw a frame; the desktop draws more pixels, so it costs more there">
+      {editor.cost.ms.toFixed(1)} ms a frame{editor.cost.particles ? ` · ${editor.cost.particles.toLocaleString()} particles` : ''}
+    </span>
+  {/if}
   <label class="follow muted" title="Try the parallax: layers with a depth follow the cursor">
     <input type="checkbox" bind:checked={follow} onchange={() => follow || editor.pointer([0.5, 0.5])} />
     Follow the cursor
@@ -281,6 +286,17 @@
     align-items: center;
     gap: 6px;
     font-size: 12px;
+  }
+
+  .cost {
+    position: absolute;
+    left: 12px;
+    bottom: 8px;
+    font-size: 12px;
+  }
+
+  .cost.heavy {
+    color: var(--warn);
   }
 
   .failure {

@@ -320,6 +320,13 @@ impl<'a> List<'a> {
         list
     }
 
+    pub fn none() -> Self {
+        Self {
+            effects: Vec::new(),
+            spread: 0.0,
+        }
+    }
+
     pub fn is_empty(&self) -> bool {
         self.effects.is_empty()
     }

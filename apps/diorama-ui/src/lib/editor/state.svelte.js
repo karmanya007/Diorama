@@ -21,6 +21,10 @@ export class Editor {
   project = $state(null);
   /** Effects there are, by name. */
   effects = [];
+  /** Kinds of particles there are. */
+  particles = [];
+  /** What drawing costs in the preview: `{ ms, particles }`. */
+  cost = $state(null);
   /** Installed font families. */
   fonts = $state.raw([]);
   /** Id of the selected layer. */
@@ -68,6 +72,7 @@ export class Editor {
     this.dir = dir;
     const opened = await api.editorOpen(dir);
     this.effects = await api.editorEffects();
+    this.particles = await api.editorParticles();
     // Looking through the fonts takes a moment the first time.
     api.editorFonts().then((fonts) => (this.fonts = fonts), () => {});
     this.#take(opened);
@@ -567,6 +572,8 @@ export class Editor {
       }
       this.problems = event.problems;
       this.boxes = Object.fromEntries(event.layers.map((b) => [b.id, b]));
+    } else if (event.event === 'cost') {
+      this.cost = { ms: event.ms, particles: event.particles };
     }
   }
 }

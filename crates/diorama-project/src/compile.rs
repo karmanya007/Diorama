@@ -165,6 +165,8 @@ pub struct Cache {
     textures: HashMap<(String, bool), (u64, Arc<Texture>)>,
     fonts: HashMap<FontKey, (u64, Arc<[u8]>, u32)>,
     white: Option<Arc<Texture>>,
+    /// Textures made here, by name.
+    made: HashMap<String, Arc<Texture>>,
 }
 
 impl Cache {
@@ -173,6 +175,8 @@ impl Cache {
             .retain(|_, (_, t)| scene.textures.iter().any(|s| Arc::ptr_eq(s, t)));
         self.fonts
             .retain(|_, (_, f, _)| scene.fonts.iter().any(|s| Arc::ptr_eq(&s.data, f)));
+        self.made
+            .retain(|_, t| scene.textures.iter().any(|s| Arc::ptr_eq(s, t)));
     }
 
     fn texture(&self, key: &(String, bool), stamp: Option<u64>) -> Option<Arc<Texture>> {
@@ -286,7 +290,12 @@ impl<'a> Compiler<'a> {
         let mut text = None;
         let mut size = [1, 1];
         let mut layer_kind = LayerKind::Image;
-        let list = List::read(f);
+        let mut particles = None;
+        let mut list = List::read(f);
+        if kind == "particles" && !list.is_empty() {
+            f.problem("particles take no effects; they are left out");
+            list = List::none();
+        }
         let (source, binding) = match kind.as_str() {
             "image" | "video" => {
                 let path = f.text("source").ok_or("no source")?;
@@ -333,6 +342,14 @@ impl<'a> Compiler<'a> {
                     padding: [pixel_size / 4.0; 2],
                 });
                 (Source::Text, TextureBinding::TextAtlas)
+            }
+            "particles" => {
+                let built = self.particles(f, [w, h])?;
+                color_key = built.color_key;
+                tint = f.color(color_key, tint);
+                size = built.area.map(|v| v.round().max(1.0) as u32);
+                particles = Some(Box::new(built.system));
+                (Source::Image, TextureBinding::Asset(self.white()))
             }
             "adjustment" => {
                 if list.is_empty() {
@@ -468,7 +485,7 @@ impl<'a> Compiler<'a> {
             node: Some(self.scene.nodes.len() - 1),
             local: IDENTITY_AFFINE,
             text,
-            particles: None,
+            particles,
             puppet: None,
             model: None,
             world: None,
@@ -561,6 +578,20 @@ impl<'a> Compiler<'a> {
             .get_or_insert_with(|| Arc::new(solid("white", [1, 1], [255; 4])));
         let white = Arc::clone(white);
         self.push_texture(key, white)
+    }
+
+    /// A texture made here, once per document (and kept for the next time).
+    pub(crate) fn texture_made(
+        &mut self,
+        name: &str,
+        make: impl FnOnce() -> Arc<Texture>,
+    ) -> TextureId {
+        let key = (format!("\0{name}"), true);
+        if let Some(id) = self.textures.get(&key) {
+            return *id;
+        }
+        let texture = Arc::clone(self.cache.made.entry(name.to_owned()).or_insert_with(make));
+        self.push_texture(key, texture)
     }
 
     pub(crate) fn image(&mut self, path: &str, smooth: bool) -> Result<TextureId, String> {

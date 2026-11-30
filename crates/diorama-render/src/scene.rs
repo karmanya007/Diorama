@@ -176,6 +176,8 @@ struct Program {
     texture_bindings: BTreeMap<u32, u32>,
     attributes: Vec<ir::Attribute>,
     pipelines: HashMap<Blend, wgpu::RenderPipeline>,
+    /// Written in WGSL: one of Diorama's own.
+    wgsl: bool,
 }
 
 struct GpuPass {
@@ -1232,7 +1234,12 @@ impl SceneRenderer {
                     model: placement(layer),
                     camera: frame.camera,
                 },
-                color: [1.0; 4],
+                // Particles of Diorama's own carry the layer's colour; WE's
+                // shaders have their own idea of it.
+                color: match self.programs.get(system.draw.program.0) {
+                    Some(Some(p)) if p.wgsl => layer.color,
+                    _ => [1.0; 4],
+                },
                 mesh: None,
                 puppet: None,
                 model: None,
@@ -2258,6 +2265,17 @@ impl SceneRenderer {
         let text = self.texts.get(&index)?;
         let layer = self.layers.iter().find(|l| l.index == index)?;
         Some((layer.size, text.centre))
+    }
+
+    /// Particles alive now.
+    pub fn particles(&self) -> usize {
+        let sims = self.layers.iter().filter_map(|l| l.particles.as_ref());
+        sims.map(|p| {
+            (0..p.sim.system_count())
+                .map(|i| p.sim.particles(i).len())
+                .sum::<usize>()
+        })
+        .sum()
     }
 
     /// Draws the next frame even if nothing changed.
@@ -3389,6 +3407,7 @@ fn build_program(
         texture_count,
         texture_bindings: p.texture_bindings.clone(),
         attributes: p.attributes.clone(),
+        wgsl: p.language == ir::ShaderLanguage::Wgsl,
         pipelines: HashMap::new(),
     };
     for blend in [Blend::Opaque, Blend::Translucent, Blend::Additive] {

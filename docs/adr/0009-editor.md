@@ -220,6 +220,18 @@ viewers' settings are made in the editor.
 
 `examples/wallpapers/lanterns` uses each.
 
+## Milestone 5 (2026-11-30)
+
+`particles` layers (`docs/formats/diorama.md`): eight presets of Diorama's
+own, made into the `ParticleSystem`s the renderer already simulates and draws
+for Wallpaper Engine scenes, with a WGSL shader and sprites drawn in code (no
+assets). A few settings change them (amount, size, speed, colour, area,
+music, cursor, a picture of one's own); the way they go is the layer's
+rotation. The preview tells the editor how long a frame takes and how many
+particles there are, below the picture.
+
+`examples/wallpapers/lanterns` has fireflies.
+
 ## Alternatives
 
 - **Editing WE's `scene.json` in place.** Reuses the importer fully and the

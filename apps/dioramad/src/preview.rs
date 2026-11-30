@@ -170,6 +170,7 @@ fn draw(
     let mut scripts = SceneScripts::new(&picture.scene, now_ms(), false, None, None);
     let mut videos = SceneVideos::start(&picture.scene);
     let mut audio = None;
+    let mut cost = Cost::default();
     let started = Instant::now();
     let mut next = started;
     report(out, &picture, &ids, &stage)?;
@@ -234,6 +235,7 @@ fn draw(
         // Late frames are dropped, not caught up with.
         next = (next + interval).max(Instant::now());
         let time = view.timer.now();
+        let began = Instant::now();
         let clock_ms = now_ms();
         // Listens while something follows the sound.
         if !stage.renderer.uses_audio() {
@@ -271,7 +273,38 @@ fn draw(
         anyhow::ensure!(!gpu.is_lost(), "the GPU was reset");
         let rgba = rgba.context("reading back the frame")?;
         let [w, h] = view.size;
+        cost.add(began.elapsed());
         write_frame(out, w, h, &rgba).context("writing to the UI")?;
+        if let Some(ms) = cost.report() {
+            let particles = u32::try_from(stage.renderer.particles()).unwrap_or(u32::MAX);
+            write_event(out, &Event::Cost { ms, particles }).context("writing to the UI")?;
+        }
+    }
+}
+
+/// Frames drawn and the time they took, told about once a second.
+#[derive(Default)]
+struct Cost {
+    frames: u32,
+    spent: Duration,
+    since: Option<Instant>,
+}
+
+impl Cost {
+    fn add(&mut self, took: Duration) {
+        self.since.get_or_insert_with(Instant::now);
+        self.frames += 1;
+        self.spent += took;
+    }
+
+    /// Milliseconds a frame, when it is time to tell.
+    fn report(&mut self) -> Option<f32> {
+        if self.since?.elapsed() < Duration::from_secs(1) || self.frames == 0 {
+            return None;
+        }
+        let ms = self.spent.as_secs_f32() * 1000.0 / self.frames as f32;
+        *self = Self::default();
+        Some(ms)
     }
 }
 
@@ -438,6 +471,18 @@ mod tests {
             playing: false,
         });
         assert_eq!(view.timer.now(), 0.0);
+    }
+
+    #[test]
+    fn costs_are_told_once_a_second() {
+        let mut cost = Cost::default();
+        assert_eq!(cost.report(), None);
+        cost.add(Duration::from_millis(4));
+        cost.add(Duration::from_millis(8));
+        assert_eq!(cost.report(), None, "not yet");
+        cost.since = Instant::now().checked_sub(Duration::from_secs(2));
+        assert_eq!(cost.report(), Some(6.0));
+        assert_eq!(cost.report(), None, "started over");
     }
 
     #[test]

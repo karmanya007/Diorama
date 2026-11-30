@@ -11,6 +11,7 @@
     text: 'M5 5h14v4h-2V7h-4v10h2v2H9v-2h2V7H7v2H5z',
     color: 'M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z',
     adjustment: 'M4 7h9v2H4zm11-2h2v6h-2zm2 2h3v2h-3zM4 15h3v2H4zm3-2h2v6H7zm2 2h11v2H9z',
+    particles: 'M6 6h3v3H6zm9-1h2v2h-2zM11 11h3v3h-3zM5 15h2v2H5zm11 1h3v3h-3zm-5 3h2v2h-2z',
   };
 
   // Front first, as in other editors; the document counts from the back.
@@ -24,7 +25,7 @@
   let pressed = null;
   let rows;
 
-  const name = (l) => l.name || { image: 'Image', video: 'Video', text: 'Text', color: 'Colour', adjustment: 'Adjustment' }[l.type] || 'Layer';
+  const name = (l) => l.name || { image: 'Image', video: 'Video', text: 'Text', color: 'Colour', adjustment: 'Adjustment', particles: 'Particles' }[l.type] || 'Layer';
 
   const files = (kind) =>
     attempt(async () => {
@@ -36,6 +37,7 @@
     text: () => editor.add({ name: 'Text', type: 'text', text: 'Text', color: '#ffffff', 'font-size': Math.round(editor.size[1] / 12), position: [0, 0] }),
     color: () => editor.add({ name: 'Colour', type: 'color', color: '#4060a0', size: editor.size.map((v) => Math.round(v / 3)), position: [0, 0] }),
     adjustment: () => editor.add({ name: 'Adjustment', type: 'adjustment', effects: [{ type: 'vignette' }] }),
+    particles: () => editor.add({ name: 'Snow', type: 'particles', preset: 'snow' }),
   };
 
   function press(e, id) {
@@ -86,6 +88,7 @@
     <button onclick={add.text}>Text</button>
     <button onclick={add.color}>Colour</button>
     <button onclick={add.adjustment} title="Effects over everything below">Adjustment</button>
+    <button onclick={add.particles} title="Snow, rain, fireflies…">Particles</button>
   </div>
 
   <div class="list scroll" role="listbox" aria-label="Layers" bind:this={rows}>

@@ -337,6 +337,12 @@ pub async fn editor_add_font(
     .await
 }
 
+/// The kinds of particles there are.
+#[tauri::command]
+pub fn editor_particles() -> Vec<diorama_project::ParticlePreset> {
+    diorama_project::particle_presets()
+}
+
 #[tauri::command]
 pub fn editor_effects() -> &'static [Effect] {
     diorama_project::effects()
