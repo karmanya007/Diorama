@@ -429,6 +429,7 @@ fn main() -> Result<()> {
         needs_rebuild: false,
         reset_gpu: false,
         lost_adapter: None,
+        gpu_resets: Vec::new(),
         quit: false,
         display_lost: false,
         costs: costs::Costs::load(diorama_platform::cache_dir().as_deref()),
@@ -709,6 +710,10 @@ fn retire(retiring: &mut Vec<(Session, Instant)>, mut session: Session) {
     }
     retiring.push((session, Instant::now() + RETIRE_AFTER));
 }
+
+/// GPU resets within a time after which wallpapers with shaders of their
+/// own stop showing.
+const GPU_RESETS: (usize, Duration) = (2, Duration::from_secs(120));
 
 /// Attempts to show a wallpaper before giving up until the desktop changes
 /// (a missing shader compiler or a broken scene does not fix itself).
@@ -1077,6 +1082,8 @@ struct Daemon<'p> {
     reset_gpu: bool,
     /// The GPU that was lost and when (for [`SAME_ADAPTER_GRACE`]).
     lost_adapter: Option<(AdapterKey, Instant)>,
+    /// When the GPU was lost lately.
+    gpu_resets: Vec<Instant>,
     quit: bool,
     /// What each wallpaper costs to show, measured as it plays.
     costs: costs::Costs,
@@ -1166,7 +1173,22 @@ impl Daemon<'_> {
             // Everything holding the old device goes first: D3D12 hands back the
             // same (removed) device for an adapter while one is still alive.
             self.retiring.clear();
+            // Shaders of a wallpaper's own may be what keeps taking the GPU
+            // down: the second time, those wallpapers stop.
+            let now = Instant::now();
+            self.gpu_resets
+                .retain(|at| now.duration_since(*at) < GPU_RESETS.1);
+            self.gpu_resets.push(now);
+            let again = self.gpu_resets.len() >= GPU_RESETS.0;
             for slot in &mut self.slots {
+                if again && slot.session.as_ref().is_some_and(|s| s.own_shaders) {
+                    tracing::error!(path = %slot.wallpaper.path.display(), "its own effects keep resetting the GPU; stopped");
+                    slot.failures = MAX_TRIES;
+                    slot.error = Some(
+                        "its own effects made the graphics card stop more than once; change them and save it again".into(),
+                    );
+                    slot.shown_on.clear();
+                }
                 slot.session = None;
             }
             if let Some(old) = self.gpu.take() {

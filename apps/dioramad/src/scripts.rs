@@ -295,6 +295,13 @@ impl SceneScripts {
     }
 }
 
+impl SceneScripts {
+    /// Errors scripts reported since the last call.
+    pub fn take_problems(&mut self) -> Vec<String> {
+        self.host.take_problems()
+    }
+}
+
 impl Media {
     /// Turns what changed in the system's now-playing state into WE's media
     /// events (`mediaStatusChanged`, `mediaPropertiesChanged`, …).

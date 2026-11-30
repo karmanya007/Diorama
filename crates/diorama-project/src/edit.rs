@@ -21,12 +21,14 @@ pub enum AssetKind {
     Image,
     Video,
     Font,
+    Shader,
 }
 
 impl AssetKind {
     pub const IMAGES: [&'static str; 7] = ["png", "jpg", "jpeg", "webp", "bmp", "tga", "gif"];
     pub const VIDEOS: [&'static str; 7] = ["mp4", "m4v", "mov", "webm", "mkv", "avi", "wmv"];
     pub const FONTS: [&'static str; 3] = ["ttf", "otf", "ttc"];
+    pub const SHADERS: [&'static str; 1] = ["wgsl"];
 
     pub fn of(path: &Path) -> Option<Self> {
         let ext = path.extension()?.to_str()?.to_ascii_lowercase();
@@ -37,6 +39,8 @@ impl AssetKind {
             Some(Self::Video)
         } else if is(&Self::FONTS) {
             Some(Self::Font)
+        } else if is(&Self::SHADERS) {
+            Some(Self::Shader)
         } else {
             None
         }
@@ -47,6 +51,7 @@ impl AssetKind {
             Self::Image => crate::compile::MAX_IMAGE,
             Self::Video => MAX_VIDEO,
             Self::Font => crate::compile::MAX_FONT,
+            Self::Shader => crate::custom::MAX_SOURCE,
         }
     }
 }

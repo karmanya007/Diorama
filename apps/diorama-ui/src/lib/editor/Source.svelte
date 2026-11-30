@@ -21,8 +21,9 @@
     keys: 'M12 3l7 9-7 9-7-9z',
     audio: 'M4 10h3v4H4zm4-4h3v12H8zm4 3h3v6h-3zm4-5h3v16h-3z',
     setting: 'M4 6h9v2H4zm11-2h2v6h-2zm2 2h3v2h-3zM4 15h3v2H4zm3-2h2v6H7zm2 2h11v2H9z',
+    script: 'M8 5 2 12l6 7 1.5-1.3L4.6 12l4.9-5.7zm8 0-1.5 1.3 4.9 5.7-4.9 5.7L16 19l6-7z',
   };
-  const TITLE = { keys: 'It moves between keys', audio: 'It follows the sound', setting: 'Viewers can change it' };
+  const TITLE = { keys: 'It moves between keys', audio: 'It follows the sound', setting: 'Viewers can change it', script: 'A script works it out' };
 
   function show() {
     open = !open;
@@ -82,6 +83,9 @@
     {#if link.moves}
       <button class="item" class:on={source === 'keys'} onclick={() => (source === 'keys' ? (open = false) : keys())}>Moves between keys</button>
       <button class="item" class:on={source === 'audio'} onclick={() => (source === 'audio' ? (open = false) : audio())}>Follows the sound</button>
+    {/if}
+    {#if link.scripted}
+      <button class="item" class:on={source === 'script'} onclick={() => (source === 'script' ? (open = false) : choose({ script: 'return value;', value: plain() }))}>Worked out by a script</button>
     {/if}
     {#if type}
       <span class="muted head">Viewers change it</span>

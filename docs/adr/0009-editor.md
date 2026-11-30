@@ -232,6 +232,25 @@ particles there are, below the picture.
 
 `examples/wallpapers/lanterns` has fireflies.
 
+## Milestone 6 (2026-11-30)
+
+Scripts on values and shaders of a wallpaper's own (`docs/formats/diorama.md`).
+
+- Scripts are modules for the SceneScript sandbox (`diorama-script`: memory
+  limit, a time budget per call, no host APIs), generated around the user's
+  function body with Diorama's own names (`value`, `time`, `cursor`, `sound`,
+  `clock`, `settings`, `wallpaper`, `memory`) and helper classes written for
+  Diorama, so they need no Wallpaper Engine. Errors and scripts that ran out
+  of time reach the editor's problems by name.
+- Shaders are WGSL fragments with the effects' prelude, checked with naga when
+  the document is compiled. `diorama_gpu::guard` adds a step count to every
+  loop of every WGSL module (16 384 steps per invocation, all loops together),
+  so a loop without end finishes. Bounded is not cheap: two GPU resets within
+  two minutes while such a shader draws stop that wallpaper.
+- Tested with hostile input: endless loops, memory, recursion, escaping the
+  generated wrapper and asking for files or the network (scripts); endless and
+  nested loops, foreign bindings and huge arrays (shaders).
+
 ## Alternatives
 
 - **Editing WE's `scene.json` in place.** Reuses the importer fully and the

@@ -597,7 +597,11 @@
 	L.updatable = () => scripts
 		.filter((s) => !s.disabled && s.ns && typeof s.ns.update === 'function')
 		.map((s) => s.index);
-	L.disable = (i) => { scripts[i].disabled = true; console.error('script ' + i + ' stopped (time budget)'); };
+	L.disable = (i) => {
+		scripts[i].disabled = true;
+		const name = scripts[i].ns && typeof scripts[i].ns.label === 'string' ? scripts[i].ns.label : 'script ' + i;
+		console.error(name + ' stopped: it took too long');
+	};
 
 	// Cursor events (cursorEnter/Leave/Move/Down/Up/Click) for the scripts
 	// of objects under the cursor; the host hit-tests layer rectangles.

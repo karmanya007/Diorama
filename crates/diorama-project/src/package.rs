@@ -44,7 +44,7 @@ pub fn export(dir: &Path, file: &Path) -> Result<()> {
         {
             let packed = matches!(
                 name.rsplit_once('.'),
-                Some((_, "json" | "bmp" | "tga" | "ttf" | "otf"))
+                Some((_, "json" | "bmp" | "tga" | "ttf" | "otf" | "wgsl"))
             );
             let options = SimpleFileOptions::default()
                 .compression_method(if packed {

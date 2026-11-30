@@ -125,6 +125,25 @@ An `adjustment` applies its effects to everything below it. It covers the whole 
 |  |  | `start` | 0 to 1 | 0.5 |
 |  |  | `end` | 0 to 1 | 1 |
 
+#### Shaders of a wallpaper's own
+
+```json
+{ "type": "shader", "file": "assets/stripes.wgsl", "values": { "amount": 0.6, "tint": "#ff8800" }, "room": 0 }
+```
+
+A WGSL file (at most 64 KB) with
+
+```wgsl
+fn effect(uv: vec2<f32>) -> vec4<f32> {
+    let c = pixel(uv);
+    return vec4(mix(c.rgb, s.tint.rgb * c.a, s.amount), c.a);
+}
+```
+
+It draws the layer's picture again, pixel by pixel; colours are premultiplied by alpha. It gets what every effect gets: `pixel(uv)` (the layer so far), `layer_size()`, `inner(uv)`, `s.g_Time` (seconds), `TAU`, and each of `values` as `s.<name>`: numbers as `f32`, colours (`"#rrggbb"`, `[r, g, b]`) as `vec4<f32>`. Names are small letters, digits and `_` (not starting with `u_` or `g_`), at most 32 of them; they can move or come from scripts like other values. `image` adds a picture, sampled with `textureSampleLevel(second, second_sampler, uv, 0.0)`. `room`: pixels around the layer it may draw into, at most 1000.
+
+The file may not declare bindings of its own (`@group`, `@binding`), other stages or extensions, nor arrays of more than 1024 elements. What is wrong is named with the file's line, and the effect is left out. Every loop of every shader of a wallpaper's own counts its steps: after 16 384 of them in one pixel, all loops end, so a loop that never ends cannot keep the graphics card busy. If the graphics card is reset twice within two minutes while such a shader draws, Diorama stops showing that wallpaper until it is saved again.
+
 Distances are in the wallpaper's pixels, before the layer's scale. Directions are in degrees: 0 to the right, 90 down. Speeds marked /s are beats per second. `mask` and `fade` on an adjustment limit where the adjustment shows.
 
 ### Values
@@ -168,6 +187,31 @@ With the sound the system plays:
 | `smooth` | Seconds it takes to follow. | `0.1` |
 
 `v`, `from` and `to` can be properties. Rotations are not shortened: from 0 to 720 turns twice.
+
+#### Values worked out by scripts
+
+```json
+{ "script": "return value + Math.sin(time) * 20;", "value": 100 }
+```
+
+A JavaScript function body that returns the value, or an expression (`time * 10`). It runs every frame with:
+
+| Name | What it is |
+|---|---|
+| `value` | The value beside the script (`"value"`), else the default. |
+| `time` | Seconds since the wallpaper started. |
+| `cursor` | `{x, y}`: the cursor in the wallpaper's pixels from its middle, y down. |
+| `sound` | `{bass, middle, treble, all}`, 0 to 1. |
+| `clock` | The date and time now (a `Date`). |
+| `settings` | The viewers' settings by name (colours as `"r g b"`, 0 to 1). |
+| `wallpaper` | `{width, height}`. |
+| `memory` | An object that is kept from frame to frame. |
+
+Scripts can work out `position`, `scale`, `rotation`, `opacity`, `color`, `tint`, `text` and `visible` of layers, and the numbers and colours of effects (not their speed). Positions are `[x, y]`, colours `"#rrggbb"` or `[r, g, b]` (0 to 1), text at most 10 000 characters.
+
+They run in a sandbox without files, network or other programs: at most 128 MB together, and each gets 20 ms a frame. One that takes longer, or fails three times, stops; the rest of the wallpaper goes on. Scripts are at most 64 KB, at most 512 a wallpaper.
+
+Numbers outside a key's range are moved into it.
 
 Numbers outside a key's range are moved into it. A value of the wrong type counts as missing. A layer that cannot be used (a missing image, an unknown type) is left out; the log names it, and the rest of the wallpaper shows. Unknown keys are ignored.
 

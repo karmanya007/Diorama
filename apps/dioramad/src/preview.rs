@@ -254,6 +254,10 @@ fn draw(
                 audio: spectrum,
             };
             scripts.frame(&gpu, &mut stage.renderer, None, &frame);
+            let problems = scripts.take_problems();
+            if !problems.is_empty() {
+                write_event(out, &Event::Problems { problems }).context("writing to the UI")?;
+            }
         }
         if let Some(videos) = &mut videos {
             videos.frame(&gpu, &stage.renderer, time);

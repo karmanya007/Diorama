@@ -7,13 +7,14 @@ use std::sync::Arc;
 use diorama_core::Limits;
 use diorama_scene::{
     Attribute, Blend, FontData, IDENTITY_AFFINE, ImageLayer, LayerKind, LayerMotion, MeshQuad,
-    MotionTarget, Node, Parallax, Pass, ProgramId, Scene, ShaderLanguage, ShaderProgram, TextAlign,
-    TextSpec, Texture, TextureBinding, TextureId, VideoData,
+    MotionTarget, Node, Parallax, Pass, ProgramId, Scene, ScriptTarget, ShaderLanguage,
+    ShaderProgram, TextAlign, TextSpec, Texture, TextureBinding, TextureId, VideoData,
 };
 use serde_json::Value;
 
 use crate::effects::{Frame, List};
 use crate::fields::Fields;
+use crate::scripts::Kind;
 use crate::{Assets, Error, Host, Result, Values, picture};
 
 /// The newest document version read here.
@@ -134,6 +135,12 @@ pub(crate) fn compile(
         ..
     } = compiler;
     cache.forget_unused(&scene);
+    // What scripts see as `settings`.
+    let settings: serde_json::Map<String, Value> = values
+        .iter()
+        .map(|(k, v)| (k.clone(), serde_json::json!({ "value": v })))
+        .collect();
+    scene.user_properties = Value::Object(settings).to_string();
     scene.skipped = problems.into_inner();
     Ok(Compiled { scene, layers })
 }
@@ -405,7 +412,7 @@ impl<'a> Compiler<'a> {
                     }]);
                 }
             }
-            effects = self.effects(&list, frame, &mut tracks);
+            effects = self.effects(&list, frame, &mut tracks, self.scene.nodes.len());
         }
         // Effects come before opacity and blending, which the composite does.
         let (albedo, composite) = if effects.is_empty() {
@@ -478,6 +485,46 @@ impl<'a> Compiler<'a> {
             size: own_size,
             padding: text.as_ref().map_or([0.0; 2], |t| t.padding),
         });
+        let at = self.scene.nodes.len();
+        if placed {
+            let pair = |[x, y]: [f32; 2]| serde_json::json!([x, y]);
+            let shown = [
+                ("position", Kind::Position, pair([x, y])),
+                ("scale", Kind::Scale, pair([sx, sy])),
+                ("rotation", Kind::Rotation, rotation.into()),
+            ];
+            for (key, kind, now) in shown {
+                self.add_script(f, key, kind, at, ScriptTarget::Other(key.into()), now);
+            }
+        }
+        let hex = |c: [f32; 4]| {
+            let byte = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+            Value::from(format!(
+                "#{:02x}{:02x}{:02x}",
+                byte(c[0]),
+                byte(c[1]),
+                byte(c[2])
+            ))
+        };
+        let text_now = text.as_ref().map(|t| Value::from(t.text.clone()));
+        let others = [
+            ("opacity", Kind::Opacity, Value::from(opacity)),
+            (color_key, Kind::Color, hex(color)),
+            ("visible", Kind::Visible, Value::from(node.visible)),
+        ];
+        for (key, kind, now) in others {
+            self.add_script(f, key, kind, at, ScriptTarget::Other(key.into()), now);
+        }
+        if let Some(now) = text_now {
+            self.add_script(
+                f,
+                "text",
+                Kind::Text,
+                at,
+                ScriptTarget::Other("text".into()),
+                now,
+            );
+        }
         self.scene.nodes.push(node);
         self.scene.layers.push(ImageLayer {
             name,
@@ -592,6 +639,11 @@ impl<'a> Compiler<'a> {
         }
         let texture = Arc::clone(self.cache.made.entry(name.to_owned()).or_insert_with(make));
         self.push_texture(key, texture)
+    }
+
+    /// An asset's bytes, at most `max`.
+    pub(crate) fn read_asset(&self, path: &str, max: u64) -> Result<Vec<u8>, String> {
+        self.assets.read(path, max).map_err(|e| e.to_string())
     }
 
     pub(crate) fn image(&mut self, path: &str, smooth: bool) -> Result<TextureId, String> {

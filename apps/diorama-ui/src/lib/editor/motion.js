@@ -26,11 +26,12 @@ const CLOSE = 0.025;
 
 const object = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
-/** Where a value comes from: 'keys', 'audio', 'setting', or null: it is fixed. */
+/** Where a value comes from: 'keys', 'audio', 'setting', 'script', or null: it is fixed. */
 export function sourceOf(v) {
   if (!object(v)) return null;
   if (typeof v.property === 'string') return 'setting';
   if (Array.isArray(v.keys)) return 'keys';
+  if (typeof v.script === 'string') return 'script';
   return 'audio' in v ? 'audio' : null;
 }
 
@@ -136,14 +137,15 @@ const PLACE = [['position', 'Position'], ['scale', 'Scale'], ['rotation', 'Rotat
 /** Every value of the document with keys. `effects`: those there are. */
 export function tracks(doc, effects = []) {
   const found = [];
-  const add = (layer, owner, key, label, effect = null) => {
+  const add = (layer, owner, key, label, effect = null, values = false) => {
     if (sourceOf(owner[key]) !== 'keys') return;
-    const id = [layer.id, effect ?? '', key].join('\n');
-    found.push({ id, layer, effect, key, label, motion: owner[key] });
+    const id = [layer.id, effect ?? '', values ? 'values' : '', key].join('\n');
+    found.push({ id, layer, effect, values, key, label, motion: owner[key] });
   };
   for (const layer of doc?.layers ?? []) {
     for (const [key, label] of PLACE) add(layer, layer, key, label);
     (layer.effects ?? []).forEach((e, i) => {
+      if (e?.type === 'shader') for (const k of Object.keys(e.values ?? {})) add(layer, e.values, k, `Shader: ${k}`, i, true);
       const effect = effects.find((x) => x.name === e?.type);
       for (const s of effect?.settings ?? []) add(layer, e, s.key, `${effect.label}: ${s.label}`, i);
     });

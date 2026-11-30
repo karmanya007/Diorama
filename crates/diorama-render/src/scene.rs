@@ -2267,6 +2267,15 @@ impl SceneRenderer {
         Some((layer.size, text.centre))
     }
 
+    /// Whether a shader of the wallpaper's own draws (Diorama's `shader`
+    /// effects).
+    pub fn own_shaders(&self) -> bool {
+        self.programs
+            .iter()
+            .flatten()
+            .any(|p| p.name.starts_with("shader "))
+    }
+
     /// Particles alive now.
     pub fn particles(&self) -> usize {
         let sims = self.layers.iter().filter_map(|l| l.particles.as_ref());

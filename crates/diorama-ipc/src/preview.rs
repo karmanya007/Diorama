@@ -64,6 +64,8 @@ pub enum Event {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         error: Option<String>,
     },
+    /// Scripts reported these errors (each once).
+    Problems { problems: Vec<String> },
     /// What drawing costs, now and then: milliseconds a frame takes on
     /// average (scripts, videos, drawing and reading it back), and how many
     /// particles there are.

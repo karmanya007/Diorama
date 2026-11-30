@@ -83,6 +83,8 @@ impl<'a> Fields<'a> {
                     .and_then(|k| k.get("v"))
             }
             None if object.contains_key("audio") => object.get("from"),
+            // A script starts from its value; without one, the default.
+            None if object.contains_key("script") => return object.get("value"),
             None => None,
         };
         match start.filter(|_| depth > 0) {

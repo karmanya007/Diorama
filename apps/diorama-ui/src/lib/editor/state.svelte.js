@@ -25,6 +25,8 @@ export class Editor {
   particles = [];
   /** What drawing costs in the preview: `{ ms, particles }`. */
   cost = $state(null);
+  /** What scripts reported since the document was last read. */
+  scriptProblems = $state.raw([]);
   /** Installed font families. */
   fonts = $state.raw([]);
   /** Id of the selected layer. */
@@ -125,6 +127,8 @@ export class Editor {
         return valueAt(v, this.time, (k) => this.value(k, otherwise)) ?? otherwise;
       case 'audio':
         return this.value(v.from, otherwise);
+      case 'script':
+        return this.value(v.value, otherwise);
       default:
         return (v !== null && typeof v === 'object' && !Array.isArray(v) ? null : v) ?? otherwise;
     }
@@ -201,6 +205,10 @@ export class Editor {
       now.from = v;
       return;
     }
+    if (sourceOf(now) === 'script') {
+      now.value = v;
+      return;
+    }
     const setting = this.project?.general?.properties?.[this.bound(now)];
     if (!setting) owner[key] = v;
     else setting.value = setting.type === 'color' && /^#/.test(v ?? '') ? fromHex(v) : (v ?? setting.value);
@@ -230,7 +238,8 @@ export class Editor {
     this.key = null;
     this.change((doc) => {
       const layer = doc.layers.find((l) => l.id === track.layer.id);
-      const owner = track.effect === null ? layer : layer.effects[track.effect];
+      const effect = track.effect === null ? layer : layer.effects[track.effect];
+      const owner = track.values ? effect.values : effect;
       const motion = owner[track.key];
       if (motion.keys.length > 1) motion.keys.splice(i, 1);
       else owner[track.key] = motion.keys[0].v;
@@ -571,7 +580,10 @@ export class Editor {
         return;
       }
       this.problems = event.problems;
+      this.scriptProblems = [];
       this.boxes = Object.fromEntries(event.layers.map((b) => [b.id, b]));
+    } else if (event.event === 'problems') {
+      this.scriptProblems = [...new Set([...this.scriptProblems, ...event.problems])].slice(-20);
     } else if (event.event === 'cost') {
       this.cost = { ms: event.ms, particles: event.particles };
     }

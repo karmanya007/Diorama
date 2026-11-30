@@ -1071,6 +1071,7 @@ impl Importer<'_> {
             target,
             initial: unwrap_value(value).to_string(),
             properties: Value::Object(properties).to_string(),
+            name: String::new(),
         });
     }
 

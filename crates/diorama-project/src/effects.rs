@@ -7,8 +7,8 @@ use std::fmt::Write;
 use std::sync::OnceLock;
 
 use diorama_scene::{
-    Blend, Effect as SceneEffect, Fbo, MotionTarget, Pass, ProgramId, TextureBinding, TextureId,
-    Track,
+    Blend, Effect as SceneEffect, Fbo, MotionTarget, Pass, ProgramId, ScriptTarget, TextureBinding,
+    TextureId, Track,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -21,7 +21,7 @@ const MAX_EFFECTS: usize = 32;
 /// Most room effects may add on each side of a layer, in pixels.
 const MAX_SPREAD: f32 = 1000.0;
 
-const PRELUDE: &str = include_str!("effects/prelude.wgsl");
+pub(crate) const PRELUDE: &str = include_str!("effects/prelude.wgsl");
 const BLUR_PASSES: &str = include_str!("effects/blur_passes.wgsl");
 
 /// An effect and its settings.
@@ -270,7 +270,8 @@ impl Effect {
 
 /// A layer's effects, read but not built.
 pub(crate) struct List<'a> {
-    effects: Vec<(&'static Effect, Fields<'a>)>,
+    /// `None`: a shader of the wallpaper's own (`"type": "shader"`).
+    effects: Vec<(Option<&'static Effect>, Fields<'a>)>,
     /// Room they need on each side, in whole pixels.
     pub spread: f32,
 }
@@ -306,13 +307,17 @@ impl<'a> List<'a> {
                 ..*f
             };
             let name = fields.text("type").unwrap_or_default();
-            let Some(effect) = effects_by_name(&name) else {
+            let effect = effects_by_name(&name);
+            if effect.is_none() && name != "shader" {
                 f.problem(&format!("unknown effect {name}; left out"));
                 continue;
-            };
+            }
             fields.at = format!("{}, {name}", f.at);
             if fields.flag("visible", true) {
-                list.spread += effect.spread(&fields);
+                list.spread += match effect {
+                    Some(effect) => effect.spread(&fields),
+                    None => fields.number("room", 0.0, [0.0, crate::custom::MAX_ROOM]),
+                };
                 list.effects.push((effect, fields));
             }
         }
@@ -351,7 +356,7 @@ pub(crate) struct Frame {
 }
 
 impl Frame {
-    fn constants(self) -> BTreeMap<String, Vec<f32>> {
+    pub(crate) fn constants(self) -> BTreeMap<String, Vec<f32>> {
         let [w, h] = self.size;
         let inner = if w > 0.0 {
             let room = [self.spread / w, self.spread / h];
@@ -379,18 +384,99 @@ impl Compiler<'_> {
         list: &List<'_>,
         frame: Frame,
         tracks: &mut Vec<(MotionTarget, Track)>,
+        node: usize,
     ) -> Vec<SceneEffect> {
         let mut built = Vec::new();
         for (effect, f) in &list.effects {
-            match self.effect(effect, f, frame) {
+            let made = match effect {
+                Some(effect) => self.effect(effect, f, frame).inspect(|e| {
+                    tracks.extend(effect.motions(f, built.len(), e));
+                }),
+                None => self.custom_effect(f, frame, built.len(), tracks),
+            };
+            match made {
                 Ok(e) => {
-                    tracks.extend(effect.motions(f, built.len(), &e));
+                    self.effect_scripts(effect.map(|e| &e.settings[..]), f, &e, built.len(), node);
                     built.push(e);
                 }
                 Err(message) => f.problem(&format!("{message}; left out")),
             }
         }
         built
+    }
+
+    /// Scripts on the settings of `built`, effect `index` of the layer at
+    /// `node`; `settings`: those of a known effect, `None` for a shader's own
+    /// values.
+    fn effect_scripts(
+        &mut self,
+        settings: Option<&[Setting]>,
+        f: &Fields<'_>,
+        built: &SceneEffect,
+        index: usize,
+        node: usize,
+    ) {
+        use crate::scripts::Kind as Script;
+        let layer = self.scene.layers.len();
+        let empty = serde_json::Map::new();
+        let values = Fields {
+            map: f
+                .map
+                .get("values")
+                .and_then(Value::as_object)
+                .unwrap_or(&empty),
+            at: format!("{}, values", f.at),
+            ..*f
+        };
+        let (fields, keys): (&Fields<'_>, Vec<(String, bool)>) = match settings {
+            Some(settings) => (
+                f,
+                settings
+                    .iter()
+                    .filter(|s| matches!(s.kind, Kind::Number { .. } | Kind::Color { .. }))
+                    .map(|s| (s.key.clone(), matches!(s.kind, Kind::Color { .. })))
+                    .collect(),
+            ),
+            None => (
+                &values,
+                values
+                    .map
+                    .iter()
+                    .map(|(k, v)| (k.clone(), v.get("value").is_some_and(|v| v.is_string())))
+                    .collect(),
+            ),
+        };
+        for (key, color) in keys {
+            if fields.script(&key).is_none() {
+                continue;
+            }
+            for (p, pass) in built.passes.iter().enumerate() {
+                let mut uniforms = vec![(key.clone(), 1.0)];
+                if key == "radius"
+                    && let Some(&d) = pass.constants.get("u_Divisor").and_then(|d| d.first())
+                {
+                    uniforms.push(("u_Sigma".to_owned(), 0.5 / d));
+                }
+                for (uniform, times) in uniforms {
+                    let Some(now) = pass.constants.get(&uniform) else {
+                        continue;
+                    };
+                    let kind = if color {
+                        Script::Rgba
+                    } else {
+                        Script::Number { times }
+                    };
+                    let target = ScriptTarget::Constant {
+                        layer,
+                        effect: index,
+                        pass: p,
+                        uniform,
+                    };
+                    let now = serde_json::json!(now.first().copied().unwrap_or(0.0) / times);
+                    self.add_script(fields, &key, kind, node, target, now);
+                }
+            }
+        }
     }
 
     fn effect(

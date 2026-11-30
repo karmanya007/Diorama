@@ -9,12 +9,14 @@
 
 mod assets;
 mod compile;
+mod custom;
 pub mod edit;
 mod effects;
 mod fields;
 pub mod package;
 mod particles;
 mod picture;
+mod scripts;
 
 use std::collections::BTreeMap;
 use std::path::Path;

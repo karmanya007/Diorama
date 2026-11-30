@@ -228,9 +228,12 @@ impl ShaderCompiler {
 }
 
 /// Reads WGSL (no external compiler involved).
+/// A WGSL module, its loops bounded ([`crate::guard`]).
 pub fn parse_wgsl(source: &str) -> Result<naga::Module, ShaderError> {
-    naga::front::wgsl::parse_str(source)
-        .map_err(|e| ShaderError::Wgsl(e.emit_to_string(source).trim().to_owned()))
+    let mut module = naga::front::wgsl::parse_str(source)
+        .map_err(|e| ShaderError::Wgsl(e.emit_to_string(source).trim().to_owned()))?;
+    crate::guard::bound_loops(&mut module);
+    Ok(module)
 }
 
 /// FNV-1a 64 over everything that affects the output.

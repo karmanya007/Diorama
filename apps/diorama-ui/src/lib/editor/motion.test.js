@@ -43,11 +43,13 @@ test('keys are set, replaced and moved', () => {
 });
 
 test('sources and tracks', () => {
-  assert.deepEqual([1, [1, 2], null, { property: 'a' }, { keys: [] }, { audio: 'bass' }, { x: 1 }].map(sourceOf), [null, null, null, 'setting', 'keys', 'audio', null]);
+  assert.deepEqual([1, [1, 2], null, { property: 'a' }, { keys: [] }, { audio: 'bass' }, { script: '1' }, { x: 1 }].map(sourceOf), [null, null, null, 'setting', 'keys', 'audio', 'script', null]);
   const keyed = { keys: [{ t: 7.2, v: 1 }] };
   const doc = { layers: [{ id: 'a', position: keyed, opacity: 1, effects: [{ type: 'blur', radius: keyed }, { type: 'gone', x: keyed }] }, { id: 'b' }] };
   const list = tracks(doc, [{ name: 'blur', label: 'Blur', settings: [{ key: 'radius', label: 'Radius' }] }]);
   assert.deepEqual(list.map((t) => [t.layer.id, t.effect, t.key, t.label]), [['a', null, 'position', 'Position'], ['a', 0, 'radius', 'Blur: Radius']]);
+  const shaded = tracks({ layers: [{ id: 'c', effects: [{ type: 'shader', values: { glow: keyed } }] }] });
+  assert.deepEqual(shaded.map((t) => [t.effect, t.values, t.key]), [[0, true, 'glow']]);
   assert.equal(spanOf(list), 8);
   assert.equal(spanOf([]), 5);
 });

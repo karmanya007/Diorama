@@ -84,6 +84,7 @@ fn script(source: &str, node: usize, target: ScriptTarget, properties: &str) -> 
         target,
         initial: "null".into(),
         properties: properties.into(),
+        name: String::new(),
     }
 }
 

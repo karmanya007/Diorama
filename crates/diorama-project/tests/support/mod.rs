@@ -117,6 +117,58 @@ pub fn draw_loud(background: &str, layers: Value, loud: impl Fn(usize) -> f32) -
     Some(render(&gpu, background, &layers, &inputs))
 }
 
+/// With what scripts changed (layer → change) applied first.
+pub fn draw_changed(
+    layers: Value,
+    changes: &std::collections::BTreeMap<usize, diorama_script::LayerChange>,
+) -> Option<Picture> {
+    let gpu = GPU.as_ref()?;
+    let gpu = gpu.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut renderer = renderer(&gpu, "#000", &layers);
+    for (layer, c) in changes {
+        let update = diorama_render::scene::LayerUpdate {
+            transform: c.transform,
+            color: c.color,
+            visible: c.visible,
+            text: c.text.clone(),
+            constants: c.constants.clone(),
+            ..Default::default()
+        };
+        renderer.update_layer(&gpu, *layer, &update);
+    }
+    renderer.render(&gpu, &FrameInputs::default());
+    Some(Picture(renderer.read_output(&gpu).unwrap()))
+}
+
+/// With files of its own beside the swatch (`assets/…`).
+pub fn draw_files(
+    layers: Value,
+    files: &[(&str, &str)],
+    time: f32,
+) -> Option<(Picture, Vec<String>)> {
+    let gpu = GPU.as_ref()?;
+    let gpu = gpu.lock().unwrap_or_else(PoisonError::into_inner);
+    let document = json!({"version": 1, "size": SIZE, "background": "#000", "layers": layers});
+    let mut memory = Memory::default();
+    memory.0.insert(
+        "wallpaper.json".into(),
+        serde_json::to_vec(&document).unwrap(),
+    );
+    memory.0.insert("assets/swatch.png".into(), swatch());
+    for (name, text) in files {
+        memory.0.insert((*name).into(), text.as_bytes().to_vec());
+    }
+    let scene = compile(&memory, &Values::new(), &System, &Limits::default()).unwrap();
+    let compiler = ShaderCompiler::without_dxc();
+    let mut renderer = SceneRenderer::new(&gpu, &scene, &compiler, None).unwrap();
+    let inputs = FrameInputs {
+        time,
+        ..FrameInputs::default()
+    };
+    renderer.render(&gpu, &inputs);
+    Some((Picture(renderer.read_output(&gpu).unwrap()), scene.skipped))
+}
+
 fn renderer(gpu: &Gpu, background: &str, layers: &Value) -> SceneRenderer {
     let document = json!({
         "version": 1, "size": SIZE, "background": background, "layers": layers,

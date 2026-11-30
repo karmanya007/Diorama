@@ -6,6 +6,7 @@
   import FontPicker from './FontPicker.svelte';
   import { sourceOf } from './motion.js';
   import Source from './Source.svelte';
+  import ShaderEffect from './ShaderEffect.svelte';
   import ViewerSettings from './ViewerSettings.svelte';
 
   let { editor } = $props();
@@ -35,7 +36,8 @@
     editor.edit(layer.id, (l) => editor.assign(l, key, JSON.stringify(v) === JSON.stringify(otherwise) && !sourceOf(l[key]) ? undefined : v), key);
   // `raw`: what the document is to hold (or makes it, within the change).
   const made = (raw) => (typeof raw === 'function' ? raw() : raw);
-  const link = (key, moves = true) => ({ key, moves, raw: layer[key], set: (raw, kind) => editor.edit(layer.id, (l) => (l[key] = made(raw)), kind && `${key} ${kind}`) });
+  const SCRIPTED = ['position', 'scale', 'rotation', 'opacity', 'color', 'tint', 'text', 'visible'];
+  const link = (key, moves = true) => ({ key, moves, scripted: SCRIPTED.includes(key), raw: layer[key], set: (raw, kind) => editor.edit(layer.id, (l) => (l[key] = made(raw)), kind && `${key} ${kind}`) });
   const done = () => editor.settle();
   const get = (key, otherwise) => editor.value(layer[key], otherwise);
 
@@ -70,11 +72,18 @@
   const effectLink = (i, s, e, effect) => ({
     key: s.key,
     moves: ['number', 'color'].includes(s.type) && effect.animated !== s.key,
+    scripted: ['number', 'color'].includes(s.type) && effect.animated !== s.key,
     raw: e[s.key],
     set: (raw, kind) => edits(i, (x) => (x[s.key] = made(raw)), kind && `${s.key} ${kind}`),
   });
 
   async function addEffect(name) {
+    if (name === 'shader') {
+      const path = await attempt(async () => (await api.pickFiles('shader', false))[0]);
+      const file = path && (await attempt(() => api.editorAddAsset(editor.dir, path)));
+      if (file) editor.edit(layer.id, (l) => (l.effects = [...(l.effects ?? []), { type: 'shader', file, values: {} }]));
+      return;
+    }
     const effect = effectOf(name);
     if (!effect) return;
     const made = { type: name };
@@ -187,7 +196,7 @@
         <div class="effect">
           <div class="row">
             <input type="checkbox" title="On" checked={editor.value(e.visible, true) !== false} onchange={(ev) => edits(i, (x) => (x.visible = ev.currentTarget.checked ? undefined : false))} />
-            <strong class="grow" title={effect?.about}>{effect?.label ?? e.type}</strong>
+            <strong class="grow" title={effect?.about ?? e.file}>{e.type === 'shader' ? `Shader: ${String(e.file ?? '').split('/').pop()}` : (effect?.label ?? e.type)}</strong>
             <button class="ghost small" onclick={() => moveEffect(i, -1)} disabled={i === 0} aria-label="Earlier">↑</button>
             <button class="ghost small" onclick={() => moveEffect(i, 1)} disabled={i === layer.effects.length - 1} aria-label="Later">↓</button>
             <button
@@ -196,6 +205,9 @@
               onclick={() => editor.edit(layer.id, (l) => { l.effects.splice(i, 1); if (!l.effects.length && l.type !== 'adjustment') l.effects = undefined; })}>✕</button
             >
           </div>
+          {#if e.type === 'shader'}
+            <ShaderEffect {editor} effect={e} edit={(fn, kind) => edits(i, fn, kind)} pick={() => pickAsset('shader', (path) => edits(i, (x) => (x.file = path)))} />
+          {/if}
           {#each effect?.settings ?? [] as s (s.key)}
             <Field
               label={s.label}
@@ -222,6 +234,7 @@
             {#each list as e (e.name)}<option value={e.name} title={e.about}>{e.label}</option>{/each}
           </optgroup>
         {/each}
+        <option value="shader" title="A WGSL file of your own">Your own shader…</option>
       </select>
     </section>
     {/if}
@@ -252,10 +265,10 @@
     </section>
   {/if}
 
-  {#if editor.problems.length}
+  {#if editor.problems.length || editor.scriptProblems.length}
     <section class="problems">
       <h3>Problems</h3>
-      {#each editor.problems as p (p)}<p>{p}</p>{/each}
+      {#each [...editor.problems, ...editor.scriptProblems] as p (p)}<p>{p}</p>{/each}
     </section>
   {/if}
 </aside>

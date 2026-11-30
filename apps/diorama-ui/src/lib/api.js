@@ -152,6 +152,7 @@ export const FILES = {
   image: ['png', 'jpg', 'jpeg', 'webp', 'bmp', 'tga', 'gif'],
   video: ['mp4', 'm4v', 'mov', 'webm', 'mkv', 'avi', 'wmv'],
   font: ['ttf', 'otf', 'ttc'],
+  shader: ['wgsl'],
 };
 
 /** The system's open dialog for files of `kind`; their paths. */

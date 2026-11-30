@@ -103,6 +103,25 @@
     <button class="ghost small" disabled={after === null} onclick={() => editor.pause(after)} title="To the key after" aria-label="To the key after">▶</button>
     <span>{link.raw.keys.length === 1 ? 'One key: go to another time and change it' : `${link.raw.keys.length} keys`}</span>
   </div>
+{:else if source === 'script'}
+  <div class="script">
+    <textarea
+      rows="3"
+      spellcheck="false"
+      aria-label="Script of {label}"
+      value={link.raw.script}
+      onchange={(e) => link.set({ ...copy(link.raw), script: e.currentTarget.value }, 'script')}
+      onkeydown={(e) => {
+        if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) e.currentTarget.blur();
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          e.currentTarget.setRangeText('  ', e.currentTarget.selectionStart, e.currentTarget.selectionEnd, 'end');
+        }
+        e.stopPropagation();
+      }}
+    ></textarea>
+    <span>Returns the value. It has <code>value</code>, <code>time</code>, <code>cursor</code>, <code>sound</code>, <code>clock</code>, <code>settings</code>, <code>wallpaper</code> and <code>memory</code>. Ctrl+Enter applies it.</span>
+  </div>
 {:else if source === 'audio'}
   <div class="sound">
     <Field label="Loud" {kind} value={editor.value(link.raw.to, value)} {min} {max} {step} {unit} {slider} onchange={(v) => heard('to', v)} {ondone} />
@@ -183,6 +202,24 @@
 
   .keyed {
     color: var(--accent);
+  }
+
+  .script {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--muted);
+  }
+
+  .script textarea {
+    font: 12px/1.4 ui-monospace, monospace;
+    resize: vertical;
+    tab-size: 2;
+  }
+
+  .script code {
+    user-select: text;
   }
 
   .sound {

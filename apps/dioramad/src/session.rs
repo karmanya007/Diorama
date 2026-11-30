@@ -351,6 +351,8 @@ pub struct Session {
     /// When a scene was last shown.
     presented: Option<Instant>,
     pointer_area: std::cell::Cell<(u32, u32)>,
+    /// It draws with shaders of the wallpaper's own (see `GPU_RESETS`).
+    pub own_shaders: bool,
 }
 
 /// Fraction `p` of `area` → fraction of content of `size` fitted to it with `mode`.
@@ -417,6 +419,7 @@ impl Session {
                 fit_size: (0, 0),
                 presented: None,
                 pointer_area: std::cell::Cell::new((1, 1)),
+                own_shaders: false,
             });
         }
 
@@ -528,6 +531,7 @@ impl Session {
             }
         };
 
+        let own_shaders = matches!(&renderer, Renderer::Scene { scene, .. } if scene.own_shaders());
         let fit_size = match &renderer {
             Renderer::Scene { blit, .. } | Renderer::Image(blit) => blit.fit_size(),
             _ => (0, 0),
@@ -540,6 +544,7 @@ impl Session {
             fit_size,
             presented: None,
             pointer_area: std::cell::Cell::new((1, 1)),
+            own_shaders,
         };
         if matches!(session.renderer, Renderer::Image(_)) {
             session.present_all(gpu)?;
@@ -644,6 +649,9 @@ impl Session {
                     audio: spectrum,
                 };
                 scripts.frame(gpu, scene, sounds.as_mut(), &frame);
+                for problem in scripts.take_problems() {
+                    tracing::warn!("script: {problem}");
+                }
             }
             let inputs = FrameInputs {
                 time,

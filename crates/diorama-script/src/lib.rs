@@ -34,6 +34,8 @@ const MEMORY_LIMIT: usize = 128 << 20;
 const START_BUDGET: Duration = Duration::from_secs(2);
 /// Budget for one script's `update()`, and for a frame's timers.
 const CALL_BUDGET: Duration = Duration::from_millis(20);
+/// Errors kept until they are taken.
+const MAX_PROBLEMS: usize = 50;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -137,6 +139,8 @@ pub struct ScriptHost {
     light_changes: Vec<(usize, f32)>,
     /// `localStorage` as JSON after scripts changed it (to persist).
     storage: Option<String>,
+    /// Errors scripts reported since they were last taken.
+    problems: Vec<String>,
     /// Layers created and reordered in the last frame.
     created: Vec<CreatedLayer>,
     /// (layer, drawn just below this layer; `None` = on top).
@@ -361,6 +365,7 @@ impl ScriptHost {
         runtime.set_loader(resolver, loader);
         let context = Context::full(&runtime).map_err(js_err)?;
 
+        let mut failed = Vec::new();
         let (calls, updatable) = context.with(|ctx| -> Result<_, Error> {
             ctx.globals()
                 .set("__diorama", Object::new(ctx.clone()).map_err(js_err)?)
@@ -403,7 +408,15 @@ impl ScriptHost {
                     .catch(&ctx);
                 match loaded {
                     Ok(ns) => attach.call::<_, ()>((i, ns)).map_err(js_err)?,
-                    Err(e) => tracing::warn!(script = i, "script failed to load: {e}"),
+                    Err(e) => {
+                        tracing::warn!(script = i, "script failed to load: {e}");
+                        let name = if script.name.is_empty() {
+                            format!("script {i}")
+                        } else {
+                            script.name.clone()
+                        };
+                        failed.push(format!("{name}: {e}"));
+                    }
                 }
             }
             let start: Function = diorama.get("start").map_err(js_err)?;
@@ -454,6 +467,7 @@ impl ScriptHost {
             sound_commands: Vec::new(),
             light_changes: Vec::new(),
             created: Vec::new(),
+            problems: failed,
             sorts: Vec::new(),
             storage: None,
         }))
@@ -512,6 +526,11 @@ impl ScriptHost {
             return BTreeMap::new();
         };
         self.apply(&out)
+    }
+
+    /// Errors scripts reported (each once) since the last call.
+    pub fn take_problems(&mut self) -> Vec<String> {
+        std::mem::take(&mut self.problems)
     }
 
     /// Tells scripts which sounds play (what `isPlaying()` returns); without
@@ -600,7 +619,14 @@ impl ScriptHost {
 
     fn apply(&mut self, out: &Value) -> BTreeMap<usize, LayerChange> {
         for line in out["logs"].as_array().into_iter().flatten() {
-            tracing::debug!(target: "scenescript", "{}", line.as_str().unwrap_or(""));
+            let line = line.as_str().unwrap_or("");
+            tracing::debug!(target: "scenescript", "{line}");
+            if let Some(error) = line.strip_prefix("error: ")
+                && self.problems.len() < MAX_PROBLEMS
+                && !self.problems.iter().any(|p| p == error)
+            {
+                self.problems.push(error.to_owned());
+            }
         }
         let mut changes: BTreeMap<usize, LayerChange> = BTreeMap::new();
 

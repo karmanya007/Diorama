@@ -183,6 +183,8 @@ pub struct Script {
     pub initial: String,
     /// Values of the script's own settings (`scriptProperties`), as a JSON object.
     pub properties: String,
+    /// What it is called in messages (empty: by its number).
+    pub name: String,
 }
 
 /// A keyframe-animated value (WE `{"animation": {c0.., options}, "value"}`).
