@@ -2,7 +2,7 @@
 
 All notable changes to Diorama are listed here. Versions follow [Semantic Versioning](https://semver.org); before 1.0, minor versions may change behaviour.
 
-## Unreleased
+## 1.4.0 (2026-11-30)
 
 - The editor: values worked out by scripts (JavaScript, in a sandbox), and effects written as WGSL shaders of your own. Loops in shaders are bounded, so one that never ends cannot hang the graphics card.
 - The editor: particles (snow, rain, fireflies, embers, dust, bubbles, sparkles, petals) with their amount, size, speed, colour and area, more of them with music, and following or avoiding the cursor. Below the picture, how long a frame takes to draw.

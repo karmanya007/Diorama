@@ -8,7 +8,7 @@ Three web wallpapers and two in Diorama's own format, made for Diorama. Use them
 | ![Aurora](aurora/preview.png) | **Aurora**: northern lights ripple over snowy peaks and a still lake, and swell with music. |
 | ![Dunes](dunes/preview.png) | **Dunes**: a banded sunset over paper-cut dunes. Birds cross the sky, and the sun pulses gently with music. |
 | ![Ridges](ridges/preview.png) | **Ridges**: mountain ridges at dusk that shift with your cursor, and words of your choice. In Diorama's own format. |
-| ![Lanterns](lanterns/preview.png) | **Lanterns**: paper lanterns rise over a valley, fireflies follow your cursor, and the lanterns' light swells with music. In Diorama's own format, with keyframes, sound and particles (needs a newer Diorama than 1.3.0). |
+| ![Lanterns](lanterns/preview.png) | **Lanterns**: paper lanterns rise over a valley, fireflies follow your cursor, and the lanterns' light swells with music. In Diorama's own format, with keyframes, sound and particles. |
 
 ## Using them
 
