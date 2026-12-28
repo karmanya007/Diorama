@@ -9,6 +9,7 @@
   import Leave from './Leave.svelte';
   import Stage from './Stage.svelte';
   import Timeline from './Timeline.svelte';
+  import { tr } from '../i18n.svelte.js';
 
   let { dir } = $props();
 
@@ -64,7 +65,7 @@
       await editor.save();
       await api.setWallpaper(dir, [], undefined, 'per-output');
       await refreshStatus();
-      toast('Showing on every monitor');
+      toast(tr('Showing on every monitor'));
     });
     busy = false;
   }
@@ -76,7 +77,7 @@
       const file = await api.pickSave(`${editor.project.title || 'wallpaper'}.diorama`);
       if (!file) return;
       await api.editorExport(dir, file);
-      toast('Saved. Others open it with Library → Open file.');
+      toast(tr('Saved. Others open it with Library → Open file.'));
     });
     busy = false;
   }
@@ -116,37 +117,37 @@
 
 <div class="editor">
   <header class="row">
-    <button class="ghost" onclick={() => leave()} disabled={busy}>← Library</button>
+    <button class="ghost" onclick={() => leave()} disabled={busy}>{tr('← Library')}</button>
     {#if ready}
       <input
         class="title"
         type="text"
         maxlength="120"
-        aria-label="Title"
+        aria-label={tr('Title')}
         value={editor.project.title ?? ''}
         onchange={(e) => editor.changeProject((p) => (p.title = e.currentTarget.value.trim() || 'Wallpaper'))}
       />
       <span class="muted status" role="status">
-        {editor.saving ? 'Saving…' : !editor.dirty ? 'Saved' : editor.restored ? 'Unsaved changes from last time' : 'Unsaved changes'}
+        {editor.saving ? tr('Saving…') : !editor.dirty ? tr('Saved') : editor.restored ? tr('Unsaved changes from last time') : tr('Unsaved changes')}
       </span>
       {#if editor.restored && !editor.saving}
-        <button class="ghost" onclick={() => editor.discard()} title="Back to the wallpaper as it is saved">Discard</button>
+        <button class="ghost" onclick={() => editor.discard()} title={tr('Back to the wallpaper as it is saved')}>{tr('Discard')}</button>
       {/if}
       <div class="spacer"></div>
-      <button class="ghost" onclick={() => editor.undo()} disabled={!editor.past.length} title="Undo (Ctrl+Z)">Undo</button>
-      <button class="ghost" onclick={() => editor.redo()} disabled={!editor.future.length} title="Redo (Ctrl+Y)">Redo</button>
-      <button class="primary" onclick={save} disabled={busy || editor.saving || !editor.dirty} title="Saves the wallpaper and its settings; where it shows, it changes (Ctrl+S)">Save</button>
-      <button onclick={show} disabled={busy || editor.saving} title="Saves it and shows it on every monitor">Show on desktop</button>
-      <button onclick={share} disabled={busy || editor.saving} title="One file to give to others">Share…</button>
+      <button class="ghost" onclick={() => editor.undo()} disabled={!editor.past.length} title={tr('Undo (Ctrl+Z)')}>{tr('Undo')}</button>
+      <button class="ghost" onclick={() => editor.redo()} disabled={!editor.future.length} title={tr('Redo (Ctrl+Y)')}>{tr('Redo')}</button>
+      <button class="primary" onclick={save} disabled={busy || editor.saving || !editor.dirty} title={tr('Saves the wallpaper and its settings; where it shows, it changes (Ctrl+S)')}>{tr('Save')}</button>
+      <button onclick={show} disabled={busy || editor.saving} title={tr('Saves it and shows it on every monitor')}>{tr('Show on desktop')}</button>
+      <button onclick={share} disabled={busy || editor.saving} title={tr('One file to give to others')}>{tr('Share…')}</button>
     {/if}
   </header>
   {#if failed}
     <div class="center">
-      <p>This wallpaper cannot be opened.</p>
+      <p>{tr('This wallpaper cannot be opened.')}</p>
       <p class="muted">{failed}</p>
     </div>
   {:else if !ready}
-    <div class="center muted">Opening…</div>
+    <div class="center muted">{tr('Opening…')}</div>
   {:else}
     <div class="panes">
       <Layers {editor} />

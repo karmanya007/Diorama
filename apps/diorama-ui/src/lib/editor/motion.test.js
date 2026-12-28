@@ -47,7 +47,7 @@ test('sources and tracks', () => {
   const keyed = { keys: [{ t: 7.2, v: 1 }] };
   const doc = { layers: [{ id: 'a', position: keyed, opacity: 1, effects: [{ type: 'blur', radius: keyed }, { type: 'gone', x: keyed }] }, { id: 'b' }] };
   const list = tracks(doc, [{ name: 'blur', label: 'Blur', settings: [{ key: 'radius', label: 'Radius' }] }]);
-  assert.deepEqual(list.map((t) => [t.layer.id, t.effect, t.key, t.label]), [['a', null, 'position', 'Position'], ['a', 0, 'radius', 'Blur: Radius']]);
+  assert.deepEqual(list.map((t) => [t.layer.id, t.effect, t.key, t.names]), [['a', null, 'position', ['Position']], ['a', 0, 'radius', ['Blur', 'Radius']]]);
   const shaded = tracks({ layers: [{ id: 'c', effects: [{ type: 'shader', values: { glow: keyed } }] }] });
   assert.deepEqual(shaded.map((t) => [t.effect, t.values, t.key]), [[0, true, 'glow']]);
   assert.equal(spanOf(list), 8);

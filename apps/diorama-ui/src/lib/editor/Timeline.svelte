@@ -1,6 +1,7 @@
 <script>
   // Time: playing, standing still, and the keys of the values that move.
   import { EASES, REPEATS, lengthOf, moveKey, sorted } from './motion.js';
+  import { tr } from '../i18n.svelte.js';
 
   let { editor } = $props();
 
@@ -34,6 +35,7 @@
     return () => cancelAnimationFrame(frame);
   });
 
+  const named = (track) => `${track.layer.name || track.layer.type} · ${track.names.map((n) => tr(n)).join(': ')}`;
   const clock = (t) => `${Math.floor(t / 60)}:${(t % 60).toFixed(1).padStart(4, '0')}`;
 
   function at(e) {
@@ -106,31 +108,31 @@
 
 <div class="timeline">
   <div class="bar">
-    <button class="ghost icon" onclick={() => (editor.playing ? editor.pause() : editor.play())} title={editor.playing ? 'Pause (Space)' : 'Play (Space)'} aria-label={editor.playing ? 'Pause' : 'Play'}>
+    <button class="ghost icon" onclick={() => (editor.playing ? editor.pause() : editor.play())} title={editor.playing ? tr('Pause (Space)') : tr('Play (Space)')} aria-label={editor.playing ? tr('Pause') : tr('Play')}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d={editor.playing ? 'M6 5h4v14H6zm8 0h4v14h-4z' : 'M7 4.5v15l13-7.5z'} /></svg>
     </button>
-    <button class="ghost icon" onclick={() => { const on = editor.playing; editor.pause(0); if (on) editor.play(); }} title="To the start" aria-label="To the start">
+    <button class="ghost icon" onclick={() => { const on = editor.playing; editor.pause(0); if (on) editor.play(); }} title={tr('To the start')} aria-label={tr('To the start')}>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h3v14H5zm14 0v14L9 12z" /></svg>
     </button>
     <code>{clock(head)}</code>
     {#if key}
       <span class="sep"></span>
-      <label>Key at <input class="number" type="number" min="0" step="0.1" value={Number(key.t) || 0} aria-label="Time of the key" onchange={(e) => setTime(e.currentTarget.value)} /> s</label>
-      <select value={key.ease ?? 'in-out'} aria-label="How it goes on" title="How it goes on to the next key" onchange={(e) => setEase(e.currentTarget.value)}>
-        {#each EASES as [id, text] (id)}<option value={id}>{text}</option>{/each}
+      <label>{tr('Key at')} <input class="number" type="number" min="0" step="0.1" value={Number(key.t) || 0} aria-label={tr('Time of the key')} onchange={(e) => setTime(e.currentTarget.value)} /> s</label>
+      <select value={key.ease ?? 'in-out'} aria-label={tr('How it goes on')} title={tr('How it goes on to the next key')} onchange={(e) => setEase(e.currentTarget.value)}>
+        {#each EASES as [id, text] (id)}<option value={id}>{tr(text)}</option>{/each}
       </select>
-      <button class="ghost danger" onclick={() => editor.removeKey()} title="Removes the key (Delete)">Remove key</button>
+      <button class="ghost danger" onclick={() => editor.removeKey()} title={tr('Removes the key (Delete)')}>{tr('Remove key')}</button>
       <span class="sep"></span>
-      <select value={chosen.motion.repeat ?? 'loop'} aria-label="At the end" title="What happens at the end" onchange={(e) => setRepeat(e.currentTarget.value)}>
-        {#each REPEATS as [id, text] (id)}<option value={id}>{text}</option>{/each}
+      <select value={chosen.motion.repeat ?? 'loop'} aria-label={tr('At the end')} title={tr('What happens at the end')} onchange={(e) => setRepeat(e.currentTarget.value)}>
+        {#each REPEATS as [id, text] (id)}<option value={id}>{tr(text)}</option>{/each}
       </select>
-      <label title="With time after the last key, one that starts over goes back to its first key">after <input class="number" type="number" min="0" step="0.5" value={Number(lengthOf(chosen.motion).toFixed(2))} aria-label="Length" onchange={(e) => setLength(e.currentTarget.value)} /> s</label>
+      <label title={tr('With time after the last key, one that starts over goes back to its first key')}>{tr('after')} <input class="number" type="number" min="0" step="0.5" value={Number(lengthOf(chosen.motion).toFixed(2))} aria-label={tr('Length')} onchange={(e) => setLength(e.currentTarget.value)} /> s</label>
     {:else if !list.length}
-      <span class="muted hint">To make something move, press ◇ beside its value.</span>
+      <span class="muted hint">{tr('To make something move, press ◇ beside its value.')}</span>
     {/if}
     <span class="spacer"></span>
     {#if list.length}
-      <button class="ghost icon" onclick={() => (open = !open)} aria-expanded={open} title={open ? 'Hide the keys' : 'Show the keys'} aria-label="Keys">
+      <button class="ghost icon" onclick={() => (open = !open)} aria-expanded={open} title={open ? tr('Hide the keys') : tr('Show the keys')} aria-label={tr('Keys')}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d={open ? 'M5 9l7 7 7-7z' : 'M5 15l7-7 7 7z'} /></svg>
       </button>
     {/if}
@@ -144,7 +146,7 @@
           bind:clientWidth={lane}
           role="slider"
           tabindex="0"
-          aria-label="Time"
+          aria-label={tr('Time')}
           aria-valuemin="0"
           aria-valuemax={span}
           aria-valuenow={Number(head.toFixed(1))}
@@ -166,8 +168,8 @@
       {#each list as track (track.id)}
         {@const dim = editor.selected && track.layer.id !== editor.selected}
         <div class="row" class:dim>
-          <button class="ghost name" title="{track.layer.name || track.layer.type} · {track.label}" onclick={() => (editor.selected = track.layer.id)}>
-            {track.layer.name || track.layer.type} · {track.label}
+          <button class="ghost name" title={named(track)} onclick={() => (editor.selected = track.layer.id)}>
+            {named(track)}
           </button>
           <div class="lane">
             <span class="extent" style:width={x(Math.min(span, lengthOf(track.motion)))}></span>
@@ -177,7 +179,7 @@
                 class:on={editor.key?.track === track.id && editor.key.i === i}
                 style:left={x(Number(k.t) || 0)}
                 title="{Number(k.t) || 0} s"
-                aria-label="Key at {Number(k.t) || 0} seconds"
+                aria-label={tr('Key at {seconds} seconds', { seconds: Number(k.t) || 0 })}
                 onpointerdown={(e) => grab(e, track, i)}
                 onpointermove={pull}
                 onpointerup={drop}

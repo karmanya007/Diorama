@@ -6,6 +6,7 @@
   import * as api from './api.js';
   import ColorPicker from './ColorPicker.svelte';
   import { fields, labelOf, toHex, fromHex, holds } from './props.js';
+  import { tr } from './i18n.svelte.js';
 
   let { item } = $props();
 
@@ -45,17 +46,17 @@
 </script>
 
 {#if !loaded}
-  <p class="muted">Reading values…</p>
+  <p class="muted">{tr('Reading values…')}</p>
 {:else}
   <div class="form">
     {#if typeof values.cameraparallax === 'boolean'}
       <!-- Wallpaper Engine's per-wallpaper switch, for scenes with parallax. -->
       <label class="field check">
         <input type="checkbox" checked={values.cameraparallax} onchange={(e) => change('cameraparallax', e.currentTarget.checked)} />
-        <span>Camera parallax (follows the mouse)</span>
+        <span>{tr('Camera parallax (follows the mouse)')}</span>
       </label>
     {:else if !list.length}
-      <p class="muted">No settings.</p>
+      <p class="muted">{tr('No settings.')}</p>
     {/if}
     {#each list as f (f.name)}
       {#if holds(f.def.condition, values)}
@@ -107,7 +108,7 @@
           </label>
         {:else if f.type === 'file' || f.type === 'directory'}
           <label class="field">
-            <span>{labelOf(f.name, f.def)} <span class="muted">({f.type === 'file' ? 'file path' : 'folder path'})</span></span>
+            <span>{labelOf(f.name, f.def)} <span class="muted">({f.type === 'file' ? tr('file path') : tr('folder path')})</span></span>
             <span class="row">
               <input class="grow" type="text" placeholder="C:\…" value={values[f.name] ?? ''} onchange={(e) => change(f.name, e.currentTarget.value.trim())} />
               <button
@@ -117,10 +118,10 @@
                     api.pick({ folder: f.type === 'directory', fileType: f.def.fileType, title: labelOf(f.name, f.def) }),
                   );
                   if (path) change(f.name, path.replaceAll('\\', '/'));
-                }}>Browse…</button
+                }}>{tr('Browse…')}</button
               >
               {#if values[f.name]}
-                <button class="ghost" title="Clear" onclick={(e) => { e.preventDefault(); change(f.name, ''); }}>✕</button>
+                <button class="ghost" title={tr('Clear')} onclick={(e) => { e.preventDefault(); change(f.name, ''); }}>✕</button>
               {/if}
             </span>
           </label>
@@ -129,7 +130,7 @@
     {/each}
     <div class="row">
       <div class="spacer"></div>
-      <button class="ghost" onclick={resetAll} title="Undo changes made in Diorama (Wallpaper Engine's choices stay)">Reset Diorama changes</button>
+      <button class="ghost" onclick={resetAll} title={tr('Undo changes made in Diorama (Wallpaper Engine\'s choices stay)')}>{tr('Reset Diorama changes')}</button>
     </div>
   </div>
 {/if}

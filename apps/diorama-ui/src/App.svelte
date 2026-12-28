@@ -8,12 +8,13 @@
   import Settings from './lib/Settings.svelte';
   import Details from './lib/Details.svelte';
   import Editor from './lib/editor/Editor.svelte';
+  import { msg, tr, useLanguage } from './lib/i18n.svelte.js';
 
   const views = [
-    { id: 'library', label: 'Library', icon: 'M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z' },
-    { id: 'monitors', label: 'Monitors', icon: 'M3 5h18v11H3zm7 13h4v2h-4z' },
-    { id: 'playlists', label: 'Playlists', icon: 'M4 6h12v2H4zm0 5h12v2H4zm0 5h8v2H4zm14-2 4 3-4 3z' },
-    { id: 'settings', label: 'Settings', icon: 'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm8.5 4 2 1.5-2 3.5-2.4-.7a8 8 0 0 1-1.7 1L16 20h-4l-.4-2.7a8 8 0 0 1-1.7-1l-2.4.7-2-3.5 2-1.5a8 8 0 0 1 0-2l-2-1.5 2-3.5 2.4.7a8 8 0 0 1 1.7-1L12 4h4l.4 2.7a8 8 0 0 1 1.7 1l2.4-.7 2 3.5-2 1.5a8 8 0 0 1 0 2z' },
+    { id: 'library', label: msg('Library'), icon: 'M4 5h16v2H4zm0 6h16v2H4zm0 6h10v2H4z' },
+    { id: 'monitors', label: msg('Monitors'), icon: 'M3 5h18v11H3zm7 13h4v2h-4z' },
+    { id: 'playlists', label: msg('Playlists'), icon: 'M4 6h12v2H4zm0 5h12v2H4zm0 5h8v2H4zm14-2 4 3-4 3z' },
+    { id: 'settings', label: msg('Settings'), icon: 'M12 8a4 4 0 1 1 0 8 4 4 0 0 1 0-8zm8.5 4 2 1.5-2 3.5-2.4-.7a8 8 0 0 1-1.7 1L16 20h-4l-.4-2.7a8 8 0 0 1-1.7-1l-2.4.7-2-3.5 2-1.5a8 8 0 0 1 0-2l-2-1.5 2-3.5 2.4.7a8 8 0 0 1 1.7-1L12 4h4l.4 2.7a8 8 0 0 1 1.7 1l2.4-.7 2 3.5-2 1.5a8 8 0 0 1 0 2z' },
   ];
   let view = $state('library');
 
@@ -28,6 +29,11 @@
       clearInterval(timer);
       clearInterval(costTimer);
     };
+  });
+
+  // What was chosen, once dioramad has said it.
+  $effect(() => {
+    if (app.status) useLanguage(app.status.language ?? null);
   });
 
   const paused = $derived(app.status?.user_paused ?? false);
@@ -45,30 +51,30 @@
     {#each views as v (v.id)}
       <button class="nav" class:active={view === v.id} onclick={() => (view = v.id)}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d={v.icon} /></svg>
-        {v.label}
+        {tr(v.label)}
       </button>
     {/each}
     <div class="spacer"></div>
     {#if app.status}
       <button
         class="nav"
-        title={paused ? 'Resume every monitor' : 'Pause every monitor'}
+        title={paused ? tr('Resume every monitor') : tr('Pause every monitor')}
         onclick={() => attempt(async () => { await api.pause(!paused); await refreshStatus(); })}
       >
         <svg viewBox="0 0 24 24" aria-hidden="true">
           <path d={paused ? 'M8 5v14l11-7z' : 'M7 5h4v14H7zm6 0h4v14h-4z'} />
         </svg>
-        {paused ? 'Resume' : 'Pause all'}
+        {paused ? tr('Resume') : tr('Pause all')}
       </button>
     {/if}
     <div class="daemon" class:bad={!!app.offline}>
       <span class="dot"></span>
       {#if app.offline}
-        Daemon not reachable
+        {tr('Daemon not reachable')}
       {:else if app.status}
-        Running · v{app.status.daemon_version}
+        {tr('Running · v{version}', { version: app.status.daemon_version })}
       {:else}
-        Connecting…
+        {tr('Connecting…')}
       {/if}
     </div>
   </nav>
@@ -76,9 +82,9 @@
   <main>
     {#if app.offline}
       <div class="banner">
-        <strong>dioramad is not running and could not be started.</strong>
+        <strong>{tr('dioramad is not running and could not be started.')}</strong>
         <span class="muted">{app.offline}</span>
-        <button onclick={refreshStatus}>Try again</button>
+        <button onclick={refreshStatus}>{tr('Try again')}</button>
       </div>
     {/if}
     {#if view === 'library'}

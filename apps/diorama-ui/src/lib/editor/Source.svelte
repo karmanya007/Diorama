@@ -5,6 +5,7 @@
   import { fromHex } from '../props.js';
   import { labelOf } from '../props.js';
   import { louder, sourceOf } from './motion.js';
+  import { msg, tr } from '../i18n.svelte.js';
 
   let { editor, link, label, kind, now, min, max, step, choices } = $props();
 
@@ -23,7 +24,7 @@
     setting: 'M4 6h9v2H4zm11-2h2v6h-2zm2 2h3v2h-3zM4 15h3v2H4zm3-2h2v6H7zm2 2h11v2H9z',
     script: 'M8 5 2 12l6 7 1.5-1.3L4.6 12l4.9-5.7zm8 0-1.5 1.3 4.9 5.7-4.9 5.7L16 19l6-7z',
   };
-  const TITLE = { keys: 'It moves between keys', audio: 'It follows the sound', setting: 'Viewers can change it', script: 'A script works it out' };
+  const TITLE = { keys: msg('It moves between keys'), audio: msg('It follows the sound'), setting: msg('Viewers can change it'), script: msg('A script works it out') };
 
   function show() {
     open = !open;
@@ -71,32 +72,32 @@
   bind:this={button}
   onclick={show}
   aria-expanded={open}
-  aria-label="{label}: where it comes from"
-  title={TITLE[source] ?? (link.moves ? 'Make it move, or let viewers change it' : 'Let viewers change it')}
+  aria-label={tr('{name}: where it comes from', { name: label })}
+  title={source ? tr(TITLE[source]) : link.moves ? tr('Make it move, or let viewers change it') : tr('Let viewers change it')}
 >
   <svg viewBox="0 0 24 24" aria-hidden="true"><path d={ICON[source] ?? (link.moves ? ICON.keys : ICON.setting)} /></svg>
 </button>
 {#if open}
   <Popover anchor={button} width={230} height={340} onclose={() => (open = false)}>
     <strong class="what">{label}</strong>
-    <button class="item" class:on={!source} onclick={() => choose(plain())}>Fixed</button>
+    <button class="item" class:on={!source} onclick={() => choose(plain())}>{tr('Fixed')}</button>
     {#if link.moves}
-      <button class="item" class:on={source === 'keys'} onclick={() => (source === 'keys' ? (open = false) : keys())}>Moves between keys</button>
-      <button class="item" class:on={source === 'audio'} onclick={() => (source === 'audio' ? (open = false) : audio())}>Follows the sound</button>
+      <button class="item" class:on={source === 'keys'} onclick={() => (source === 'keys' ? (open = false) : keys())}>{tr('Moves between keys')}</button>
+      <button class="item" class:on={source === 'audio'} onclick={() => (source === 'audio' ? (open = false) : audio())}>{tr('Follows the sound')}</button>
     {/if}
     {#if link.scripted}
-      <button class="item" class:on={source === 'script'} onclick={() => (source === 'script' ? (open = false) : choose({ script: 'return value;', value: plain() }))}>Worked out by a script</button>
+      <button class="item" class:on={source === 'script'} onclick={() => (source === 'script' ? (open = false) : choose({ script: 'return value;', value: plain() }))}>{tr('Worked out by a script')}</button>
     {/if}
     {#if type}
-      <span class="muted head">Viewers change it</span>
+      <span class="muted head">{tr('Viewers change it')}</span>
       <div class="list">
         {#each known as s (s.name)}
-          <button class="item" class:on={link.raw?.property === s.name} onclick={() => choose({ property: s.name })}>With “{labelOf(s.name, s.def)}”</button>
+          <button class="item" class:on={link.raw?.property === s.name} onclick={() => choose({ property: s.name })}>{tr('With “{name}”', { name: labelOf(s.name, s.def) })}</button>
         {/each}
       </div>
       <form class="row" onsubmit={make}>
-        <input type="text" bind:value={name} maxlength="60" aria-label="Name of the setting" placeholder="New setting" />
-        <button type="submit">Add</button>
+        <input type="text" bind:value={name} maxlength="60" aria-label={tr('Name of the setting')} placeholder={tr('New setting')} />
+        <button type="submit">{tr('Add')}</button>
       </form>
     {/if}
   </Popover>

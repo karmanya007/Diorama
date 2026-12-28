@@ -28,7 +28,9 @@ bash scripts/check-layers.sh     # architecture rules
 cargo deny check                 # licences, advisories, sources
 ```
 
-For changes to the Diorama window, also run `npm run build` in `apps/diorama-ui`.
+For changes to the Diorama window, also run `npm run build` in `apps/diorama-ui`. New texts there go through `tr('…')` (see `src/lib/i18n.js`); `npm run strings` then adds them to the translators' template.
+
+To translate Diorama, see [locales/README.md](apps/diorama-ui/locales/README.md).
 
 Guidelines:
 

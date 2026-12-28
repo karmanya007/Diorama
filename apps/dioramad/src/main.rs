@@ -11,6 +11,7 @@ mod clock;
 mod convert;
 mod costs;
 mod headless;
+mod language;
 mod media;
 mod playlist;
 mod policy;
@@ -420,6 +421,7 @@ fn main() -> Result<()> {
         presets: presets::Presets::default(),
         hotkeys: Hotkeys::default(),
         hotkeys_taken: Vec::new(),
+        language: None,
         retiring: Vec::new(),
         fps: Policy::default().fps,
         we_config: we_config_path(&args),
@@ -477,6 +479,7 @@ fn main() -> Result<()> {
     daemon.folders = saved_state.folders.clone();
     daemon.presets = presets::Presets::new(saved_state.presets.clone());
     daemon.hotkeys = saved_state.hotkeys;
+    daemon.language = saved_state.language.clone();
     daemon.register_hotkeys();
     daemon.overrides = saved_state
         .properties
@@ -1113,6 +1116,8 @@ struct Daemon<'p> {
     hotkeys: Hotkeys,
     /// Presets whose hotkey another program has.
     hotkeys_taken: Vec<u8>,
+    /// The interface's language, if the user chose one.
+    language: Option<String>,
     /// Replaced wallpapers still on screen until their successors have drawn
     /// (no black gap when switching), each with a deadline.
     retiring: Vec<(Session, Instant)>,
@@ -1672,6 +1677,7 @@ impl Daemon<'_> {
             folders: self.folders.clone(),
             presets: self.presets.list().to_vec(),
             hotkeys: self.hotkeys,
+            language: self.language.clone(),
             policy: Some(self.policy),
             properties: self
                 .overrides
@@ -1923,6 +1929,7 @@ impl Daemon<'_> {
         TrayState {
             paused: self.conditions.user_paused,
             can_next: self.slots.iter().any(|s| s.run.is_some()),
+            labels: language::tray_labels(self.language.as_deref()),
         }
     }
 
@@ -2079,6 +2086,20 @@ impl Daemon<'_> {
                 self.persist();
                 Response::Ok
             }
+            Request::SetLanguage { language } => {
+                if language.as_ref().is_some_and(|l| {
+                    l.is_empty()
+                        || l.len() > 35
+                        || !l.chars().all(|c| c.is_ascii_alphanumeric() || c == '-')
+                }) {
+                    return Response::Error {
+                        message: "a language is a tag such as zh-CN".into(),
+                    };
+                }
+                self.language = language;
+                self.persist();
+                Response::Ok
+            }
             Request::SetFolders { folders } => {
                 self.folders = folders;
                 self.persist();
@@ -2155,6 +2176,7 @@ impl Daemon<'_> {
             folders: self.folders.clone(),
             outputs,
             hotkeys: self.hotkey_status(),
+            language: self.language.clone(),
             conversions: self.conversions.status(),
         }
     }

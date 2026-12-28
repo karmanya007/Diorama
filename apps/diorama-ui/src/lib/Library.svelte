@@ -3,15 +3,16 @@
   import * as api from './api.js';
   import NewWallpaper from './editor/NewWallpaper.svelte';
   import Preview from './Preview.svelte';
+  import { msg, tr } from './i18n.svelte.js';
 
   const KINDS = [
-    { id: 'all', label: 'All' },
-    { id: 'scene', label: 'Scenes' },
-    { id: 'video', label: 'Videos' },
-    { id: 'web', label: 'Web' },
-    { id: 'image', label: 'Images' },
+    { id: 'all', label: msg('All') },
+    { id: 'scene', label: msg('Scenes') },
+    { id: 'video', label: msg('Videos') },
+    { id: 'web', label: msg('Web') },
+    { id: 'image', label: msg('Images') },
   ];
-  const SORTS = { name: 'Name', modified: 'Recently changed', size: 'Size on disk', light: 'Lightest first' };
+  const SORTS = { name: msg('Name'), modified: msg('Recently changed'), size: msg('Size on disk'), light: msg('Lightest first') };
 
   let query = $state('');
   let kind = $state('all');
@@ -31,7 +32,7 @@
       await refreshStatus();
       await scan();
       app.selected = app.items.find((i) => i.path === made.dir) ?? null;
-      toast(`Added ${app.selected?.title ?? 'the wallpaper'}`);
+      toast(tr('Added {title}', { title: app.selected?.title ?? made.dir }));
     });
   }
 
@@ -91,44 +92,44 @@
 
 <header>
   <div class="row top">
-    <h1>Library</h1>
-    <span class="muted">{shown.length} of {playable.length}</span>
+    <h1>{tr('Library')}</h1>
+    <span class="muted">{tr('{shown} of {all}', { shown: shown.length, all: playable.length })}</span>
     <div class="spacer"></div>
-    <input type="search" placeholder="Search titles, tags, Workshop ids" bind:value={query} aria-label="Search" />
-    <button onclick={() => (making = true)} title="Make a wallpaper of your own">New wallpaper</button>
-    <button onclick={openFile} title="Open a .diorama file someone shared">Open file…</button>
-    <button onclick={scan} disabled={app.scanning} title="Look for new wallpapers">
-      {app.scanning ? 'Scanning…' : 'Rescan'}
+    <input type="search" placeholder={tr('Search titles, tags, Workshop ids')} bind:value={query} aria-label={tr('Search')} />
+    <button onclick={() => (making = true)} title={tr('Make a wallpaper of your own')}>{tr('New wallpaper')}</button>
+    <button onclick={openFile} title={tr('Open a .diorama file someone shared')}>{tr('Open file…')}</button>
+    <button onclick={scan} disabled={app.scanning} title={tr('Look for new wallpapers')}>
+      {app.scanning ? tr('Scanning…') : tr('Rescan')}
     </button>
   </div>
   <div class="row filters">
-    <div class="segmented" role="group" aria-label="Kind">
+    <div class="segmented" role="group" aria-label={tr('Kind')}>
       {#each KINDS as k (k.id)}
         <button class:on={kind === k.id} onclick={() => (kind = k.id)}>
-          {k.label} <span class="count">{counts[k.id]}</span>
+          {tr(k.label)} <span class="count">{counts[k.id]}</span>
         </button>
       {/each}
     </div>
-    <select bind:value={source} aria-label="Source">
-      <option value="all">All sources</option>
-      <option value="workshop">Workshop</option>
-      <option value="wallpaper-engine">Wallpaper Engine</option>
-      <option value="folder">My folders</option>
+    <select bind:value={source} aria-label={tr('Source')}>
+      <option value="all">{tr('All sources')}</option>
+      <option value="workshop">{tr('Workshop')}</option>
+      <option value="wallpaper-engine">{tr('Wallpaper Engine')}</option>
+      <option value="folder">{tr('My folders')}</option>
     </select>
-    <select bind:value={tag} aria-label="Tag">
-      <option value="">All tags</option>
+    <select bind:value={tag} aria-label={tr('Tag')}>
+      <option value="">{tr('All tags')}</option>
       {#each tags as t (t)}
         <option value={t}>{t}</option>
       {/each}
     </select>
-    <select bind:value={sort} aria-label="Sort">
+    <select bind:value={sort} aria-label={tr('Sort')}>
       {#each Object.entries(SORTS) as [id, label] (id)}
-        <option value={id}>{label}</option>
+        <option value={id}>{tr(label)}</option>
       {/each}
     </select>
-    <label class="row toggle" title="Questionable and mature content stays hidden unless this is on">
+    <label class="row toggle" title={tr('Questionable and mature content stays hidden unless this is on')}>
       <input type="checkbox" bind:checked={mature} />
-      Show mature{hiddenRated ? ` (${hiddenRated})` : ''}
+      {tr('Show mature')}{hiddenRated ? ` (${hiddenRated})` : ''}
     </label>
   </div>
 </header>
@@ -137,10 +138,10 @@
 
 <section class="grid scroll">
   {#if app.scanning && !app.items.length}
-    <p class="muted pad">Looking for wallpapers…</p>
+    <p class="muted pad">{tr('Looking for wallpapers…')}</p>
   {:else if !shown.length}
     <p class="muted pad">
-      {playable.length ? 'Nothing matches these filters.' : 'No wallpapers found. Add folders in Settings, or subscribe to Workshop items in Wallpaper Engine.'}
+      {playable.length ? tr('Nothing matches these filters.') : tr('No wallpapers found. Add folders in Settings, or subscribe to Workshop items in Wallpaper Engine.')}
     </p>
   {/if}
   {#each shown as item (item.path)}
@@ -157,11 +158,11 @@
     >
       <div class="thumb">
         <Preview path={item.preview} live={hovered === item.path} alt="" />
-        <span class="kind">{item.kind}</span>
-        {#if isPlaying(item)}<span class="live">Showing</span>{/if}
+        <span class="kind">{tr(item.kind)}</span>
+        {#if isPlaying(item)}<span class="live">{tr('Showing')}</span>{/if}
         {#if costOf(item)}
           {@const w = weight(costOf(item))}
-          <span class="cost {w}" title="Measured while it played: {costOf(item).gpu.toFixed(0)}% GPU, {costOf(item).cpu.toFixed(0)}% CPU">{w}</span>
+          <span class="cost {w}" title={tr('Measured while it played: {gpu}% GPU, {cpu}% CPU', { gpu: costOf(item).gpu.toFixed(0), cpu: costOf(item).cpu.toFixed(0) })}>{tr(w)}</span>
         {/if}
       </div>
       <div class="name">{item.title}</div>

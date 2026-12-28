@@ -263,16 +263,21 @@ impl Item {
 /// Menu entries: id, label, command, enabled. Id 4 is a separator.
 fn entries(state: TrayState) -> [(i32, &'static str, Option<TrayCommand>, bool); 5] {
     let pause = if state.paused {
-        ("Resume", TrayCommand::Resume)
+        (state.labels.resume, TrayCommand::Resume)
     } else {
-        ("Pause", TrayCommand::Pause)
+        (state.labels.pause, TrayCommand::Pause)
     };
     [
-        (1, "Open Diorama", Some(TrayCommand::OpenUi), true),
-        (2, "Next wallpaper", Some(TrayCommand::Next), state.can_next),
+        (1, state.labels.open, Some(TrayCommand::OpenUi), true),
+        (
+            2,
+            state.labels.next,
+            Some(TrayCommand::Next),
+            state.can_next,
+        ),
         (3, pause.0, Some(pause.1), true),
         (4, "", None, true),
-        (5, "Quit", Some(TrayCommand::Quit), true),
+        (5, state.labels.quit, Some(TrayCommand::Quit), true),
     ]
 }
 
@@ -411,6 +416,7 @@ mod tests {
         let paused = entries(TrayState {
             paused: true,
             can_next: false,
+            labels: Default::default(),
         });
         assert_eq!(paused[2].1, "Resume");
         assert!(!paused[1].3, "Next is disabled without a playlist");

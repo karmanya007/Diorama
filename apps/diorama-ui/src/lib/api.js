@@ -8,6 +8,7 @@ import { listen } from '@tauri-apps/api/event';
 import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { open, save } from '@tauri-apps/plugin-dialog';
+import { tr } from './i18n.svelte.js';
 
 /** One dioramad request, e.g. `{ cmd: 'status' }`. Throws on daemon errors. */
 export async function call(request) {
@@ -114,6 +115,8 @@ export const usePreset = (number) => call({ cmd: 'use-preset', number });
 /** `{ enabled, modifiers }`; what is left out stays. */
 export const setHotkeys = (change) => call({ cmd: 'set-hotkeys', ...change });
 
+/** The interface's language (a tag such as `zh-CN`); null: the system's. */
+export const setLanguage = (language) => call({ cmd: 'set-language', language });
 export const setPolicy = (policy) => call({ cmd: 'set-policy', policy });
 export const setFolders = (folders) => call({ cmd: 'set-folders', folders });
 /** Lists `folder` in the library too. */
@@ -163,7 +166,7 @@ export async function pickFiles(kind, multiple = true) {
 
 /** A `.diorama` file to open; null if cancelled. */
 export async function pickPackage() {
-  const picked = await open({ multiple: false, filters: [{ name: 'Diorama wallpaper', extensions: ['diorama'] }] });
+  const picked = await open({ multiple: false, filters: [{ name: tr('Diorama wallpaper'), extensions: ['diorama'] }] });
   return typeof picked === 'string' ? picked : null;
 }
 
@@ -171,7 +174,7 @@ export async function pickPackage() {
 export async function pickSave(name) {
   const file = await save({
     defaultPath: name.replace(/[\\/:*?"<>|]/g, '-'),
-    filters: [{ name: 'Diorama wallpaper', extensions: ['diorama'] }],
+    filters: [{ name: tr('Diorama wallpaper'), extensions: ['diorama'] }],
   });
   return file && !file.toLowerCase().endsWith('.diorama') ? `${file}.diorama` : file;
 }

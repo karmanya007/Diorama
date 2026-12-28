@@ -433,6 +433,12 @@ pub enum Request {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         modifiers: Option<Modifiers>,
     },
+    /// The interface's language, a tag such as `zh-CN` (remembered); absent:
+    /// the system's.
+    SetLanguage {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        language: Option<String>,
+    },
     /// Folders the library also lists (remembered).
     SetFolders {
         folders: Vec<PathBuf>,
@@ -516,6 +522,9 @@ pub struct Status {
     pub outputs: Vec<OutputStatus>,
     #[serde(default)]
     pub hotkeys: HotkeyStatus,
+    /// The interface's language, if the user chose one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
     /// Videos being converted for hardware decoding, and failed conversions.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub conversions: Vec<Conversion>,
@@ -558,6 +567,7 @@ pub struct Conversion {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "result", rename_all = "kebab-case")]
+#[allow(clippy::large_enum_variant, reason = "one at a time, sent and dropped")]
 pub enum Response {
     Ok,
     Status(Status),

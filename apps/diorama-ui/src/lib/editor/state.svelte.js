@@ -2,6 +2,7 @@
 // saved is kept as a draft), and its preview (a process that draws it, see src-tauri/src/editor.rs).
 import * as api from '../api.js';
 import { toast } from '../state.svelte.js';
+import { tr } from '../i18n.svelte.js';
 import { fields, fromHex, toHex } from '../props.js';
 import { pair } from './geometry.js';
 import { setKey, sourceOf, spanOf, tracks, valueAt } from './motion.js';
@@ -367,7 +368,7 @@ export class Editor {
     const twin = copy(layer);
     const [x, y] = this.place(layer).position;
     twin.id = this.#newId();
-    twin.name = `${layer.name ?? 'Layer'} copy`;
+    twin.name = tr('{name} copy', { name: layer.name ?? tr('Layer') });
     if (!sourceOf(layer.position)) twin.position = [x + 20, y + 20];
     this.change((doc) => doc.layers.splice(doc.layers.findIndex((l) => l.id === id) + 1, 0, twin));
     this.selected = twin.id;
@@ -387,7 +388,7 @@ export class Editor {
   async addFile(path) {
     const ext = path.split('.').pop().toLowerCase();
     const video = api.FILES.video.includes(ext);
-    if (!video && !api.FILES.image.includes(ext)) throw new Error(`Diorama cannot show .${ext} files in a wallpaper`);
+    if (!video && !api.FILES.image.includes(ext)) throw new Error(tr('Diorama cannot show .{ext} files in a wallpaper', { ext }));
     const source = await api.editorAddAsset(this.dir, path);
     const name = path.split(/[\\/]/).pop().replace(/\.[^.]+$/, '');
     const id = this.add({ name, type: video ? 'video' : 'image', source, position: [0, 0] });
@@ -436,7 +437,7 @@ export class Editor {
     return this.#write(async () => {
       const draft = this.dirty ? { document: $state.snapshot(this.doc), project: $state.snapshot(this.project) } : null;
       await api.editorDraft(this.dir, draft);
-    }).catch((e) => toast(`Changes could not be kept: ${e?.message ?? e}`));
+    }).catch((e) => toast(tr('Changes could not be kept: {error}', { error: e?.message ?? e })));
   }
 
   /** Writes the wallpaper, with a preview picture for the library; where it
@@ -525,7 +526,7 @@ export class Editor {
           await new Promise((r) => setTimeout(r, 700));
           if (!this.#closed) await this.#start().catch((e) => (this.failure = String(e?.message ?? e)));
         } else if (!this.failure) {
-          this.failure = 'The preview stopped.';
+          this.failure = tr('The preview stopped.');
         }
         return;
       }

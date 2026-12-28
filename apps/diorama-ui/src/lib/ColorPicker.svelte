@@ -5,6 +5,7 @@
   import { fromHsv, normal, toHsv } from './color.js';
   import Popover from './Popover.svelte';
   import { attempt } from './state.svelte.js';
+  import { tr } from './i18n.svelte.js';
 
   let { value, label = 'Colour', onchange, ondone = () => {} } = $props();
 
@@ -71,7 +72,7 @@
       bind:this={field}
       role="slider"
       tabindex="0"
-      aria-label="Saturation and brightness"
+      aria-label={tr('Saturation and brightness')}
       aria-valuenow={Math.round(hsv.v * 100)}
       aria-valuetext={hex}
       style:background-color={fromHsv({ h: hsv.h, s: 1, v: 1 })}
@@ -82,13 +83,13 @@
     >
       <span class="dot" style:left="{hsv.s * 100}%" style:top="{(1 - hsv.v) * 100}%" style:background={hex}></span>
     </div>
-    <input class="hue" type="range" min="0" max="359" step="1" value={hsv.h} aria-label="Hue" oninput={(e) => pick({ h: Number(e.currentTarget.value) })} onchange={ondone} />
+    <input class="hue" type="range" min="0" max="359" step="1" value={hsv.h} aria-label={tr('Hue')} oninput={(e) => pick({ h: Number(e.currentTarget.value) })} onchange={ondone} />
     <div class="row">
-      <button type="button" class="dropper" title="Pick a colour from the screen" aria-label="Pick a colour from the screen" onclick={drop}>
+      <button type="button" class="dropper" title={tr('Pick a colour from the screen')} aria-label={tr('Pick a colour from the screen')} onclick={drop}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 3.3a2.4 2.4 0 0 0-3.4 0l-3 3-1.4-1.4-1.4 1.4 1.4 1.4-8.2 8.2a2 2 0 0 0-.5.9L3 20.1a.8.8 0 0 0 .9.9l3.3-1.2c.3-.1.6-.3.9-.5l8.2-8.2 1.4 1.4 1.4-1.4-1.4-1.4 3-3a2.4 2.4 0 0 0 0-3.4zM7 17.9l-1.6.6.6-1.6 7.8-7.8 1 1z" /></svg>
       </button>
       <span class="now" style:background={hex}></span>
-      <input class="grow" type="text" value={hex} maxlength="9" spellcheck="false" aria-label="Colour code" onchange={(e) => typed(e.currentTarget.value)} onkeydown={(e) => e.key === 'Enter' && typed(e.currentTarget.value)} />
+      <input class="grow" type="text" value={hex} maxlength="9" spellcheck="false" aria-label={tr('Colour code')} onchange={(e) => typed(e.currentTarget.value)} onkeydown={(e) => e.key === 'Enter' && typed(e.currentTarget.value)} />
     </div>
   </Popover>
 {/if}

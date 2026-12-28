@@ -16,7 +16,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
     SetForegroundWindow, TPM_NONOTIFY, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu, WM_APP,
     WM_CONTEXTMENU, WM_NULL,
 };
-use windows::core::{PCWSTR, w};
+use windows::core::{HSTRING, PCWSTR};
 
 use super::{os_err, push_event};
 use crate::{DesktopEvent, Result, TrayCommand, TrayState};
@@ -111,24 +111,26 @@ fn menu(x: i32, y: i32) -> Option<TrayCommand> {
     let (control, state) = TRAY.with(|t| t.borrow().as_ref().map(|t| (t.control, t.state)))?;
     // `None`: a separator.
     let pause = if state.paused {
-        (TrayCommand::Resume, w!("Resume"), true)
+        (TrayCommand::Resume, state.labels.resume, true)
     } else {
-        (TrayCommand::Pause, w!("Pause"), true)
+        (TrayCommand::Pause, state.labels.pause, true)
     };
     let items = [
-        Some((TrayCommand::OpenUi, w!("Open Diorama"), true)),
-        Some((TrayCommand::Next, w!("Next wallpaper"), state.can_next)),
+        Some((TrayCommand::OpenUi, state.labels.open, true)),
+        Some((TrayCommand::Next, state.labels.next, state.can_next)),
         Some(pause),
         None,
-        Some((TrayCommand::Quit, w!("Quit"), true)),
+        Some((TrayCommand::Quit, state.labels.quit, true)),
     ];
     // SAFETY: menu created, shown and destroyed here on the window's thread.
     unsafe {
         let menu = CreatePopupMenu().ok()?;
         for (i, item) in items.iter().enumerate() {
+            // Copied by the menu.
+            let text = HSTRING::from(item.as_ref().map_or("", |(_, text, _)| text));
             let _ = match item {
-                Some((_, text, true)) => AppendMenuW(menu, MF_STRING, i + 1, *text),
-                Some((_, text, false)) => AppendMenuW(menu, MF_STRING | MF_GRAYED, i + 1, *text),
+                Some((_, _, true)) => AppendMenuW(menu, MF_STRING, i + 1, &text),
+                Some((_, _, false)) => AppendMenuW(menu, MF_STRING | MF_GRAYED, i + 1, &text),
                 None => AppendMenuW(menu, MF_SEPARATOR, 0, PCWSTR::null()),
             };
         }

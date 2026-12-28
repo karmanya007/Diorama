@@ -3,9 +3,13 @@
   import * as api from './api.js';
   import Preview from './Preview.svelte';
   import Properties from './Properties.svelte';
+  import { tr, trn } from './i18n.svelte.js';
 
   const item = $derived(app.selected);
   const cost = $derived(item ? costOf(item) : null);
+  const measured = $derived(cost ? Math.max(1, Math.round(cost.seconds / 60)) : 0);
+  const megapixels = $derived(cost ? (cost.pixels / 1e6).toFixed(1) : '');
+  const sentence = (word) => word.charAt(0).toUpperCase() + word.slice(1);
   const mine = (path) => item && itemFor(path)?.path === item.path;
   // How the item plays where it shows, and its conversion (P4).
   const playing = $derived(outputs.map((o) => o.content).find((c) => c && mine(c.path)) ?? null);
@@ -17,7 +21,7 @@
     const where = outputs.filter((o) => o.content && mine(o.content.path)).map((o) => o.id);
     await attempt(async () => {
       await api.setNetwork(item.path, allow, where, playing);
-      toast(allow ? 'Internet access allowed' : 'Internet access off');
+      toast(allow ? tr('Internet access allowed') : tr('Internet access off'));
       await refreshStatus();
     });
   }
@@ -55,14 +59,14 @@
     await attempt(async () => {
       const span = layout === 'span' && (app.target.length === 0 || app.target.length > 1);
       await api.setWallpaper(item.path, app.target, fit || undefined, span ? 'span' : 'per-output');
-      toast(`Showing ${item.title}`);
+      toast(tr('Showing {title}', { title: item.title }));
       await refreshStatus();
     });
     busy = false;
   }
 
   async function addToPlaylist() {
-    const name = addTo === '+' ? prompt('New playlist name')?.trim() : addTo;
+    const name = addTo === '+' ? prompt(tr('New playlist name'))?.trim() : addTo;
     addTo = '';
     if (!name) return;
     await attempt(async () => {
@@ -77,7 +81,7 @@
       }
       await api.savePlaylist(playlist);
       lists = await api.playlists();
-      toast(`Added to ${name}`);
+      toast(tr('Added to {name}', { name }));
     });
   }
 </script>
@@ -85,15 +89,15 @@
 <aside class="scroll">
   <div class="hero">
     <Preview path={item.preview} live alt={item.title} />
-    <button class="close ghost" onclick={() => (app.selected = null)} aria-label="Close">✕</button>
+    <button class="close ghost" onclick={() => (app.selected = null)} aria-label={tr('Close')}>✕</button>
   </div>
   <div class="body">
     <h2>{item.title}</h2>
     <div class="row wrap">
-      <span class="chip">{item.kind}</span>
-      {#if item.rating !== 'unknown'}<span class="chip">{item.rating}</span>{/if}
+      <span class="chip">{tr(item.kind)}</span>
+      {#if item.rating !== 'unknown'}<span class="chip">{tr(item.rating)}</span>{/if}
       <span class="chip">{size(item.size)}</span>
-      <span class="chip">{item.source === 'workshop' ? `Workshop ${item.workshop_id ?? ''}` : item.source === 'folder' ? 'My folder' : 'Wallpaper Engine'}</span>
+      <span class="chip">{item.source === 'workshop' ? `Workshop ${item.workshop_id ?? ''}` : item.source === 'folder' ? tr('My folder') : 'Wallpaper Engine'}</span>
     </div>
     {#if item.tags.length}
       <div class="row wrap">
@@ -105,48 +109,48 @@
     {/if}
     {#if conversion && !conversion.error}
       <div class="notice">
-        <span>Converting for hardware decoding… {Math.round(conversion.progress * 100)}%</span>
+        <span>{tr('Converting for hardware decoding… {percent}%', { percent: Math.round(conversion.progress * 100) })}</span>
         <progress max="1" value={conversion.progress}></progress>
       </div>
     {:else if conversion?.error}
       <div class="notice">
-        <span>Converting failed: {conversion.error}</span>
-        <button onclick={convert}>Try again</button>
+        <span>{tr('Converting failed: {error}', { error: conversion.error })}</span>
+        <button onclick={convert}>{tr('Try again')}</button>
       </div>
     {:else if playing?.converted}
-      <p class="muted small">Plays a copy converted for hardware decoding.</p>
+      <p class="muted small">{tr('Plays a copy converted for hardware decoding.')}</p>
     {:else if playing?.software_decode}
       <div class="notice">
-        <span>Your graphics card cannot decode this video, so the processor does (costly). Convert it to a copy the graphics card decodes, sized for your monitors?</span>
-        <button onclick={convert}>Convert</button>
+        <span>{tr('Your graphics card cannot decode this video, so the processor does (costly). Convert it to a copy the graphics card decodes, sized for your monitors?')}</span>
+        <button onclick={convert}>{tr('Convert')}</button>
       </div>
     {/if}
     {#if playing?.kind === 'web'}
       {#if !playing.network && playing.blocked?.length}
         <div class="notice">
           <span>
-            This wallpaper needs files from the internet ({hosts}) and {playing.stuck ? 'has frozen' : 'can stay blank or freeze'}
-            without them. Diorama keeps wallpapers offline unless you allow it.
+            {playing.stuck
+              ? tr('This wallpaper needs files from the internet ({hosts}) and has frozen without them. Diorama keeps wallpapers offline unless you allow it.', { hosts })
+              : tr('This wallpaper needs files from the internet ({hosts}) and can stay blank or freeze without them. Diorama keeps wallpapers offline unless you allow it.', { hosts })}
           </span>
-          <button onclick={() => setNetwork(true)}>Allow internet access</button>
+          <button onclick={() => setNetwork(true)}>{tr('Allow internet access')}</button>
         </div>
       {/if}
       <label class="row small">
         <input type="checkbox" checked={playing.network} onchange={(e) => setNetwork(e.currentTarget.checked)} />
-        Allow internet access (weather, fonts, libraries the page loads)
+        {tr('Allow internet access (weather, fonts, libraries the page loads)')}
       </label>
     {/if}
     {#if cost}
       <p class="cost">
         <span class="dot {weight(cost)}"></span>
         <span>
-          <strong>{weight(cost)[0].toUpperCase() + weight(cost).slice(1)}</strong>:
-          {cost.gpu.toFixed(1)}% GPU, {cost.cpu.toFixed(1)}% CPU, {cost.vram_mb} MB video memory,
-          {cost.ram_mb} MB memory
+          <strong>{sentence(tr(weight(cost)))}</strong>:
+          {tr('{gpu}% GPU, {cpu}% CPU, {vram} MB video memory, {ram} MB memory', { gpu: cost.gpu.toFixed(1), cpu: cost.cpu.toFixed(1), vram: cost.vram_mb, ram: cost.ram_mb })}
           <span class="muted">
-            (measured {Math.max(1, Math.round(cost.seconds / 60))} min on {(cost.pixels / 1e6).toFixed(1)} megapixels{cost.fps
-              ? ` at ${cost.fps} fps`
-              : ''})
+            {cost.fps
+              ? trn(measured, '(measured {n} min on {pixels} megapixels at {fps} fps)', '(measured {n} min on {pixels} megapixels at {fps} fps)', { pixels: megapixels, fps: cost.fps })
+              : trn(measured, '(measured {n} min on {pixels} megapixels)', '(measured {n} min on {pixels} megapixels)', { pixels: megapixels })}
           </span>
         </span>
       </p>
@@ -154,14 +158,14 @@
 
     {#if item.editable}
       <div class="row">
-        <button onclick={() => (app.editing = item.path)}>Edit</button>
-        <span class="muted small">Made with Diorama: yours to change.</span>
+        <button onclick={() => (app.editing = item.path)}>{tr('Edit')}</button>
+        <span class="muted small">{tr('Made with Diorama: yours to change.')}</span>
       </div>
     {/if}
 
-    <h3>Show on</h3>
+    <h3>{tr('Show on')}</h3>
     <div class="row wrap">
-      <button class="pill" class:on={app.target.length === 0} onclick={() => (app.target = [])}>All monitors</button>
+      <button class="pill" class:on={app.target.length === 0} onclick={() => (app.target = [])}>{tr('All monitors')}</button>
       {#each outputs as o (o.id)}
         <button class="pill" class:on={app.target.includes(o.id)} onclick={() => toggle(o.id)}>
           {monitorName(o)}{o.primary ? ' ★' : ''}
@@ -169,33 +173,33 @@
       {/each}
     </div>
     {#if outputs.length > 1 && app.target.length !== 1}
-      <div class="segmented" role="group" aria-label="Layout">
-        <button class:on={layout === 'per-output'} onclick={() => (layout = 'per-output')}>Whole picture on each</button>
-        <button class:on={layout === 'span'} onclick={() => (layout = 'span')}>Span across them</button>
+      <div class="segmented" role="group" aria-label={tr('Layout')}>
+        <button class:on={layout === 'per-output'} onclick={() => (layout = 'per-output')}>{tr('Whole picture on each')}</button>
+        <button class:on={layout === 'span'} onclick={() => (layout = 'span')}>{tr('Span across them')}</button>
       </div>
     {/if}
     <div class="row">
-      <select bind:value={fit} aria-label="Fit">
-        <option value="">Fit: as before</option>
-        <option value="fill">Fill (crop)</option>
-        <option value="fit">Fit (bars)</option>
-        <option value="stretch">Stretch</option>
+      <select bind:value={fit} aria-label={tr('Fit')}>
+        <option value="">{tr('Fit: as before')}</option>
+        <option value="fill">{tr('Fill (crop)')}</option>
+        <option value="fit">{tr('Fit (bars)')}</option>
+        <option value="stretch">{tr('Stretch')}</option>
       </select>
       <div class="spacer"></div>
       <button class="primary" onclick={show} disabled={busy || !app.status}>
-        {busy ? 'Loading…' : 'Show'}
+        {busy ? tr('Loading…') : tr('Show|on the desktop')}
       </button>
     </div>
     <div class="row">
-      <select bind:value={addTo} onchange={addToPlaylist} aria-label="Add to playlist">
-        <option value="">Add to playlist…</option>
+      <select bind:value={addTo} onchange={addToPlaylist} aria-label={tr('Add to playlist')}>
+        <option value="">{tr('Add to playlist…')}</option>
         {#each lists as p (p.name)}<option value={p.name}>{p.name}</option>{/each}
-        <option value="+">New playlist…</option>
+        <option value="+">{tr('New playlist…')}</option>
       </select>
     </div>
 
     {#if (item.properties && Object.keys(item.properties).length) || item.kind === 'scene'}
-      <h3>Properties</h3>
+      <h3>{tr('Properties')}</h3>
       <Properties {item} />
     {/if}
   </div>

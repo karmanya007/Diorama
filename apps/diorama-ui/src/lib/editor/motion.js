@@ -3,23 +3,25 @@
 // shown here follows crates/diorama-scene/src/motion.rs; both are tested with
 // the same cases.
 
+import { msg } from '../i18n.js';
+
 export const EASES = [
-  ['in-out', 'Smooth'],
-  ['linear', 'Even'],
-  ['in', 'Starts slowly'],
-  ['out', 'Ends slowly'],
-  ['hold', 'Stays, then jumps'],
+  ['in-out', msg('Smooth')],
+  ['linear', msg('Even')],
+  ['in', msg('Starts slowly')],
+  ['out', msg('Ends slowly')],
+  ['hold', msg('Stays, then jumps')],
 ];
 export const REPEATS = [
-  ['loop', 'Starts over'],
-  ['mirror', 'There and back'],
-  ['once', 'Once'],
+  ['loop', msg('Starts over')],
+  ['mirror', msg('There and back')],
+  ['once', msg('Once')],
 ];
 export const RANGES = [
-  ['bass', 'Bass'],
-  ['middle', 'Middle'],
-  ['treble', 'Treble'],
-  ['all', 'Everything'],
+  ['bass', msg('Bass')],
+  ['middle', msg('Middle')],
+  ['treble', msg('Treble')],
+  ['all', msg('Everything')],
 ];
 /** Keys this close are at the same time. */
 const CLOSE = 0.025;
@@ -132,22 +134,22 @@ export function around(motion, t) {
 }
 
 /** What can move of a layer, and what it is called. */
-const PLACE = [['position', 'Position'], ['scale', 'Scale'], ['rotation', 'Rotation'], ['opacity', 'Opacity'], ['tint', 'Tint'], ['color', 'Colour']];
+const PLACE = [['position', msg('Position')], ['scale', msg('Scale')], ['rotation', msg('Rotation')], ['opacity', msg('Opacity')], ['tint', msg('Tint')], ['color', msg('Colour')]];
 
 /** Every value of the document with keys. `effects`: those there are. */
 export function tracks(doc, effects = []) {
   const found = [];
-  const add = (layer, owner, key, label, effect = null, values = false) => {
+  const add = (layer, owner, key, names, effect = null, values = false) => {
     if (sourceOf(owner[key]) !== 'keys') return;
     const id = [layer.id, effect ?? '', values ? 'values' : '', key].join('\n');
-    found.push({ id, layer, effect, values, key, label, motion: owner[key] });
+    found.push({ id, layer, effect, values, key, names, motion: owner[key] });
   };
   for (const layer of doc?.layers ?? []) {
-    for (const [key, label] of PLACE) add(layer, layer, key, label);
+    for (const [key, label] of PLACE) add(layer, layer, key, [label]);
     (layer.effects ?? []).forEach((e, i) => {
-      if (e?.type === 'shader') for (const k of Object.keys(e.values ?? {})) add(layer, e.values, k, `Shader: ${k}`, i, true);
+      if (e?.type === 'shader') for (const k of Object.keys(e.values ?? {})) add(layer, e.values, k, [msg('Shader'), k], i, true);
       const effect = effects.find((x) => x.name === e?.type);
-      for (const s of effect?.settings ?? []) add(layer, e, s.key, `${effect.label}: ${s.label}`, i);
+      for (const s of effect?.settings ?? []) add(layer, e, s.key, [effect.label, s.label], i);
     });
   }
   return found;

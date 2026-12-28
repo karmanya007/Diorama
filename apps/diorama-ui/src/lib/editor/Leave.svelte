@@ -1,4 +1,5 @@
 <script>
+  import { tr } from '../i18n.svelte.js';
   // Asks what to do with unsaved changes before leaving the editor.
   let { title, onanswer } = $props();
 
@@ -15,12 +16,12 @@
 </script>
 
 <dialog bind:this={dialog} oncancel={(e) => { e.preventDefault(); answer('stay'); }}>
-  <h2>Save the changes to “{title || 'Wallpaper'}”?</h2>
+  <h2>{tr('Save the changes to “{title}”?', { title: title || tr('Wallpaper') })}</h2>
   <div class="row">
-    <button class="ghost" onclick={() => answer('stay')}>Keep editing</button>
+    <button class="ghost" onclick={() => answer('stay')}>{tr('Keep editing')}</button>
     <div class="spacer"></div>
-    <button class="danger" onclick={() => answer('discard')}>Don’t save</button>
-    <button class="primary" onclick={() => answer('save')}>Save</button>
+    <button class="danger" onclick={() => answer('discard')}>{tr('Don’t save')}</button>
+    <button class="primary" onclick={() => answer('save')}>{tr('Save')}</button>
   </div>
 </dialog>
 

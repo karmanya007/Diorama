@@ -1,18 +1,20 @@
 <script>
   import { app, attempt, refreshStatus, scan, toast } from './state.svelte.js';
   import * as api from './api.js';
+  import { LANGUAGES, msg, tr } from './i18n.svelte.js';
 
   const DESCRIBE = {
-    balanced: 'Pauses behind fullscreen apps and maximized windows, and while locked. 30 fps.',
-    quality: 'Keeps playing beside maximized windows; smoother scenes at 60 fps.',
-    gaming: 'Leaves the GPU to games: unloads behind fullscreen apps, pauses on battery. 24 fps.',
-    battery: 'Pauses whenever it can and runs scenes slowly. 15 fps.',
+    balanced: msg('Pauses behind fullscreen apps and maximized windows, and while locked. 30 fps.'),
+    quality: msg('Keeps playing beside maximized windows; smoother scenes at 60 fps.'),
+    gaming: msg('Leaves the GPU to games: unloads behind fullscreen apps, pauses on battery. 24 fps.'),
+    battery: msg('Pauses whenever it can and runs scenes slowly. 15 fps.'),
   };
+  const NAMES = { balanced: msg('Balanced'), quality: msg('Quality'), gaming: msg('Gaming'), battery: msg('Battery') };
   const RULES = [
-    ['fullscreen', 'A fullscreen app covers a monitor'],
-    ['maximized', 'A maximized window covers a monitor'],
-    ['battery', 'Running on battery'],
-    ['locked', 'The PC is locked'],
+    ['fullscreen', msg('A fullscreen app covers a monitor')],
+    ['maximized', msg('A maximized window covers a monitor')],
+    ['battery', msg('Running on battery')],
+    ['locked', msg('The PC is locked')],
   ];
 
   let presets = $state([]);
@@ -41,7 +43,7 @@
     checking = true;
     await attempt(async () => {
       update = await api.checkUpdate();
-      checked = update ? '' : `Diorama ${version} is the latest version.`;
+      checked = update ? '' : tr('Diorama {version} is the latest version.', { version });
     });
     checking = false;
   }
@@ -58,6 +60,13 @@
   async function apply(next) {
     await attempt(async () => {
       await api.setPolicy(next);
+      await refreshStatus();
+    });
+  }
+
+  async function chooseLanguage(language) {
+    await attempt(async () => {
+      await api.setLanguage(language);
       await refreshStatus();
     });
   }
@@ -81,7 +90,7 @@
     const f = newFolder.trim();
     if (!f) return;
     if (folders.includes(f)) {
-      toast('That folder is already in the library');
+      toast(tr('That folder is already in the library'));
       return;
     }
     newFolder = '';
@@ -89,34 +98,34 @@
   }
 </script>
 
-<header><h1>Settings</h1></header>
+<header><h1>{tr('Settings')}</h1></header>
 
 <section class="scroll">
   <div class="card block">
-    <h2>When to pause</h2>
+    <h2>{tr('When to pause')}</h2>
     <div class="presets">
       {#each presets as [name, p] (name)}
         <button class="preset" class:on={current === name} onclick={() => apply(p)}>
-          <strong>{name}</strong>
-          <span class="muted">{DESCRIBE[name] ?? ''}</span>
+          <strong>{NAMES[name] ? tr(NAMES[name]) : name}</strong>
+          <span class="muted">{DESCRIBE[name] ? tr(DESCRIBE[name]) : ''}</span>
         </button>
       {/each}
     </div>
     {#if policy}
-      <h3>{current === 'custom' ? 'Custom rules' : 'Rules'}</h3>
+      <h3>{current === 'custom' ? tr('Custom rules') : tr('Rules')}</h3>
       <div class="rules">
         {#each RULES as [key, label] (key)}
           <label class="row">
-            <span class="grow">{label}</span>
+            <span class="grow">{tr(label)}</span>
             <select value={policy[key]} onchange={(e) => apply({ ...policy, [key]: e.currentTarget.value })}>
-              <option value="pause">Pause</option>
-              <option value="keep">Keep playing</option>
-              <option value="stop">Stop and free memory</option>
+              <option value="pause">{tr('Pause')}</option>
+              <option value="keep">{tr('Keep playing')}</option>
+              <option value="stop">{tr('Stop and free memory')}</option>
             </select>
           </label>
         {/each}
         <label class="row">
-          <span class="grow">Frame rate cap (scenes and web pages)</span>
+          <span class="grow">{tr('Frame rate cap (scenes and web pages)')}</span>
           <input type="range" min="10" max="144" step="1" value={policy.fps} onchange={(e) => apply({ ...policy, fps: Number(e.currentTarget.value) })} />
           <span class="value">{policy.fps} fps</span>
         </label>
@@ -125,40 +134,40 @@
   </div>
 
   <div class="card block">
-    <h2>Sound</h2>
+    <h2>{tr('Sound')}</h2>
     <label class="row">
-      <span class="grow">Video and scene sound volume <span class="muted">(0 keeps the audio device closed)</span></span>
+      <span class="grow">{tr('Video and scene sound volume')} <span class="muted">{tr('(0 keeps the audio device closed)')}</span></span>
       <input type="range" min="0" max="100" value={volume} oninput={(e) => changeVolume(Number(e.currentTarget.value))} />
       <span class="value">{volume}%</span>
     </label>
   </div>
 
   <div class="card block">
-    <h2>Library folders</h2>
-    <p class="muted">Wallpaper Engine's Workshop items and projects are found through Steam. Add folders of your own wallpapers, images and videos:</p>
+    <h2>{tr('Library folders')}</h2>
+    <p class="muted">{tr('Wallpaper Engine\'s Workshop items and projects are found through Steam. Add folders of your own wallpapers, images and videos:')}</p>
     {#each folders as f (f)}
       <div class="row folder">
         <code class="grow">{f}</code>
-        <button class="ghost danger" onclick={() => setFolders(folders.filter((x) => x !== f))}>Remove</button>
+        <button class="ghost danger" onclick={() => setFolders(folders.filter((x) => x !== f))}>{tr('Remove')}</button>
       </div>
     {/each}
     <div class="row">
-      <input class="grow" type="text" placeholder="C:\Users\you\Pictures\Wallpapers" bind:value={newFolder} onkeydown={(e) => e.key === 'Enter' && addFolder()} aria-label="Folder path" />
-      <button onclick={addFolder} disabled={!newFolder.trim()}>Add</button>
+      <input class="grow" type="text" placeholder="C:\Users\you\Pictures\Wallpapers" bind:value={newFolder} onkeydown={(e) => e.key === 'Enter' && addFolder()} aria-label={tr('Folder path')} />
+      <button onclick={addFolder} disabled={!newFolder.trim()}>{tr('Add')}</button>
       <button
         onclick={async () => {
-          const path = await attempt(() => api.pick({ folder: true, title: 'Add a folder to the library' }));
+          const path = await attempt(() => api.pick({ folder: true, title: tr('Add a folder to the library') }));
           if (path) {
             newFolder = path;
             addFolder();
           }
-        }}>Browse…</button
+        }}>{tr('Browse…')}</button
       >
     </div>
   </div>
 
   <div class="card block">
-    <h2>Start-up</h2>
+    <h2>{tr('Start-up')}</h2>
     <label class="row">
       <input
         type="checkbox"
@@ -166,30 +175,43 @@
         disabled={auto === null}
         onchange={(e) => attempt(async () => { await api.setAutostart(e.currentTarget.checked); auto = await api.autostart(); })}
       />
-      Start Diorama when I sign in (wallpapers only; this window opens when you ask for it)
+      {tr('Start Diorama when I sign in (wallpapers only; this window opens when you ask for it)')}
     </label>
   </div>
 
+  {#if LANGUAGES.length > 1}
+    <div class="card block">
+      <h2>{tr('Language')}</h2>
+      <label class="row">
+        <span class="grow">{tr('Language of this window and the tray menu')}</span>
+        <select value={app.status?.language ?? ''} disabled={!app.status} onchange={(e) => chooseLanguage(e.currentTarget.value || null)}>
+          <option value="">{tr('As the system')}</option>
+          {#each LANGUAGES as [tag, name] (tag)}<option value={tag} lang={tag}>{name}</option>{/each}
+        </select>
+      </label>
+    </div>
+  {/if}
+
   <div class="card block">
-    <h2>Updates</h2>
+    <h2>{tr('Updates')}</h2>
     {#if update}
-      <p>Diorama {update.version} is available (you have {version}).</p>
+      <p>{tr('Diorama {new} is available (you have {version}).', { new: update.version, version })}</p>
       {#if update.body}<p class="muted notes">{update.body}</p>{/if}
       <div class="row">
         <button onclick={installUpdate} disabled={installing !== null}>
-          {installing === null ? 'Install and restart' : `Installing… ${Math.round(installing * 100)}%`}
+          {installing === null ? tr('Install and restart') : tr('Installing… {percent}%', { percent: Math.round(installing * 100) })}
         </button>
       </div>
     {:else}
       <div class="row">
-        <button onclick={checkUpdates} disabled={checking}>{checking ? 'Checking…' : 'Check for updates'}</button>
-        <span class="muted">{checked || (version ? `Version ${version}` : '')}</span>
+        <button onclick={checkUpdates} disabled={checking}>{checking ? tr('Checking…') : tr('Check for updates')}</button>
+        <span class="muted">{checked || (version ? tr('Version {version}', { version }) : '')}</span>
       </div>
     {/if}
   </div>
 
   <p class="muted about">
-    Diorama {app.status ? `· daemon v${app.status.daemon_version} (pid ${app.status.pid})` : ''} · plays Wallpaper Engine content you already have; nothing is downloaded unless you check for updates.
+    Diorama {app.status ? `· dioramad v${app.status.daemon_version} (pid ${app.status.pid})` : ''} · {tr('plays Wallpaper Engine content you already have; nothing is downloaded unless you check for updates.')}
   </p>
 </section>
 

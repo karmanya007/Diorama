@@ -37,6 +37,9 @@ pub struct State {
     pub presets: Vec<Preset>,
     #[serde(default)]
     pub hotkeys: Hotkeys,
+    /// The interface's language, if the user chose one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub language: Option<String>,
     /// When to pause and how fast scenes run.
     #[serde(default)]
     pub policy: Option<diorama_ipc::Policy>,
@@ -64,6 +67,7 @@ impl Default for State {
             playlists: Vec::new(),
             presets: Vec::new(),
             hotkeys: Hotkeys::default(),
+            language: None,
             policy: None,
             properties: Vec::new(),
         }

@@ -2,6 +2,7 @@
   // The layers, front to back, and adding new ones.
   import { attempt } from '../state.svelte.js';
   import * as api from '../api.js';
+  import { msg, tr } from '../i18n.svelte.js';
 
   let { editor } = $props();
 
@@ -25,7 +26,7 @@
   let pressed = null;
   let rows;
 
-  const name = (l) => l.name || { image: 'Image', video: 'Video', text: 'Text', color: 'Colour', adjustment: 'Adjustment', particles: 'Particles' }[l.type] || 'Layer';
+  const name = (l) => l.name || tr({ image: msg('Image'), video: msg('Video'), text: msg('Text'), color: msg('Colour'), adjustment: msg('Adjustment'), particles: msg('Particles') }[l.type] ?? msg('Layer'));
 
   const files = (kind) =>
     attempt(async () => {
@@ -34,10 +35,10 @@
     });
 
   const add = {
-    text: () => editor.add({ name: 'Text', type: 'text', text: 'Text', color: '#ffffff', 'font-size': Math.round(editor.size[1] / 12), position: [0, 0] }),
-    color: () => editor.add({ name: 'Colour', type: 'color', color: '#4060a0', size: editor.size.map((v) => Math.round(v / 3)), position: [0, 0] }),
-    adjustment: () => editor.add({ name: 'Adjustment', type: 'adjustment', effects: [{ type: 'vignette' }] }),
-    particles: () => editor.add({ name: 'Snow', type: 'particles', preset: 'snow' }),
+    text: () => editor.add({ name: tr('Text'), type: 'text', text: tr('Text'), color: '#ffffff', 'font-size': Math.round(editor.size[1] / 12), position: [0, 0] }),
+    color: () => editor.add({ name: tr('Colour'), type: 'color', color: '#4060a0', size: editor.size.map((v) => Math.round(v / 3)), position: [0, 0] }),
+    adjustment: () => editor.add({ name: tr('Adjustment'), type: 'adjustment', effects: [{ type: 'vignette' }] }),
+    particles: () => editor.add({ name: tr('Snow'), type: 'particles', preset: 'snow' }),
   };
 
   function press(e, id) {
@@ -83,15 +84,15 @@
 
 <aside>
   <div class="add">
-    <button onclick={() => files('image')} title="Add pictures">Image</button>
-    <button onclick={() => files('video')} title="Add a video">Video</button>
-    <button onclick={add.text}>Text</button>
-    <button onclick={add.color}>Colour</button>
-    <button onclick={add.adjustment} title="Effects over everything below">Adjustment</button>
-    <button onclick={add.particles} title="Snow, rain, fireflies…">Particles</button>
+    <button onclick={() => files('image')} title={tr('Add pictures')}>{tr('Image')}</button>
+    <button onclick={() => files('video')} title={tr('Add a video')}>{tr('Video')}</button>
+    <button onclick={add.text}>{tr('Text')}</button>
+    <button onclick={add.color}>{tr('Colour')}</button>
+    <button onclick={add.adjustment} title={tr('Effects over everything below')}>{tr('Adjustment')}</button>
+    <button onclick={add.particles} title={tr('Snow, rain, fireflies…')}>{tr('Particles')}</button>
   </div>
 
-  <div class="list scroll" role="listbox" aria-label="Layers" bind:this={rows}>
+  <div class="list scroll" role="listbox" aria-label={tr('Layers')} bind:this={rows}>
     {#each list as layer, i (layer.id)}
       <div
         class="layer"
@@ -131,17 +132,17 @@
             value={name(layer)}
             maxlength="80"
             autofocus
-            aria-label="Layer name"
+            aria-label={tr('Layer name')}
             onblur={(e) => rename(layer, e.currentTarget.value)}
             onkeydown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); if (e.key === 'Escape') renaming = null; e.stopPropagation(); }}
           />
         {:else}
           <span class="grow name" title={name(layer)}>{name(layer)}</span>
-          {#if layer.effects?.length}<span class="chip" title="Effects">{layer.effects.length}</span>{/if}
+          {#if layer.effects?.length}<span class="chip" title={tr('Effects')}>{layer.effects.length}</span>{/if}
           <button
             class="ghost small"
-            title={editor.value(layer.visible, true) === false ? 'Show' : 'Hide'}
-            aria-label={editor.value(layer.visible, true) === false ? 'Show' : 'Hide'}
+            title={editor.value(layer.visible, true) === false ? tr('Show|a layer') : tr('Hide')}
+            aria-label={editor.value(layer.visible, true) === false ? tr('Show|a layer') : tr('Hide')}
             onclick={(e) => { e.stopPropagation(); const hidden = editor.value(layer.visible, true) === false; editor.edit(layer.id, (l) => editor.assign(l, 'visible', editor.bound(l.visible) ? hidden : hidden ? undefined : false)); }}
           >
             {editor.value(layer.visible, true) === false ? '○' : '●'}
@@ -149,15 +150,15 @@
         {/if}
       </div>
     {:else}
-      <p class="muted pad">Add a picture to start, or drop files here.</p>
+      <p class="muted pad">{tr('Add a picture to start, or drop files here.')}</p>
     {/each}
   </div>
 
   <div class="tools">
-    <button disabled={!editor.layer} onclick={() => editor.reorder(editor.selected, editor.layers.length)} title="Bring to the front">Front</button>
-    <button disabled={!editor.layer} onclick={() => editor.reorder(editor.selected, 0)} title="Send to the back">Back</button>
-    <button disabled={!editor.layer} onclick={() => editor.duplicate(editor.selected)} title="Duplicate (Ctrl+D)">Copy</button>
-    <button class="danger" disabled={!editor.layer} onclick={() => editor.remove(editor.selected)} title="Delete (Del)">Delete</button>
+    <button disabled={!editor.layer} onclick={() => editor.reorder(editor.selected, editor.layers.length)} title={tr('Bring to the front')}>{tr('Front|of the layers')}</button>
+    <button disabled={!editor.layer} onclick={() => editor.reorder(editor.selected, 0)} title={tr('Send to the back')}>{tr('Back|of the layers')}</button>
+    <button disabled={!editor.layer} onclick={() => editor.duplicate(editor.selected)} title={tr('Duplicate (Ctrl+D)')}>{tr('Copy|a layer')}</button>
+    <button class="danger" disabled={!editor.layer} onclick={() => editor.remove(editor.selected)} title={tr('Delete (Del)')}>{tr('Delete')}</button>
   </div>
 </aside>
 

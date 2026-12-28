@@ -4,6 +4,7 @@
   import { onMount } from 'svelte';
   import { contains, corners, frameSize, move, resize, rotate, round } from './geometry.js';
   import { sourceOf } from './motion.js';
+  import { tr, trn } from '../i18n.svelte.js';
 
   let { editor } = $props();
 
@@ -166,7 +167,7 @@
       viewBox="{-W / 2} {-H / 2} {W} {H}"
       preserveAspectRatio="none"
       role="application"
-      aria-label="Wallpaper"
+      aria-label={tr('Wallpaper')}
       onpointerdown={(e) => down(e, null)}
       onpointermove={moved}
       onpointerup={up}
@@ -201,22 +202,22 @@
     </svg>
     {#if editor.failure}
       <div class="failure">
-        <strong>No preview</strong>
+        <strong>{tr('No preview')}</strong>
         <span class="muted">{editor.failure}</span>
-        <button onclick={() => editor.restart()}>Start it again</button>
+        <button onclick={() => editor.restart()}>{tr('Start it again')}</button>
       </div>
     {:else if !drawn}
-      <div class="failure muted">Drawing…</div>
+      <div class="failure muted">{tr('Drawing…')}</div>
     {/if}
   </div>
   {#if editor.cost}
-    <span class="cost muted" class:heavy={editor.cost.ms > 12} title="How long the preview takes to draw a frame; the desktop draws more pixels, so it costs more there">
-      {editor.cost.ms.toFixed(1)} ms a frame{editor.cost.particles ? ` · ${editor.cost.particles.toLocaleString()} particles` : ''}
+    <span class="cost muted" class:heavy={editor.cost.ms > 12} title={tr('How long the preview takes to draw a frame; the desktop draws more pixels, so it costs more there')}>
+      {tr('{ms} ms a frame', { ms: editor.cost.ms.toFixed(1) })}{editor.cost.particles ? ` · ${trn(editor.cost.particles, '{count} particle', '{count} particles', { count: editor.cost.particles.toLocaleString() })}` : ''}
     </span>
   {/if}
-  <label class="follow muted" title="Try the parallax: layers with a depth follow the cursor">
+  <label class="follow muted" title={tr('Try the parallax: layers with a depth follow the cursor')}>
     <input type="checkbox" bind:checked={follow} onchange={() => follow || editor.pointer([0.5, 0.5])} />
-    Follow the cursor
+    {tr('Follow the cursor')}
   </label>
 </div>
 

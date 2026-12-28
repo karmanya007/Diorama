@@ -8,21 +8,34 @@
   import Source from './Source.svelte';
   import ShaderEffect from './ShaderEffect.svelte';
   import ViewerSettings from './ViewerSettings.svelte';
+  import { msg, tr } from '../i18n.svelte.js';
 
   let { editor } = $props();
 
-  const BLENDS = ['normal', 'add', 'multiply', 'screen', 'overlay', 'darken', 'lighten', 'hard-light', 'soft-light', 'difference'].map((b) => [b, b[0].toUpperCase() + b.slice(1).replace('-', ' ')]);
+  const words = (list) => list.map(([id, text]) => [id, tr(text)]);
+  const BLENDS = [
+    ['normal', msg('Normal')],
+    ['add', msg('Add|blend mode')],
+    ['multiply', msg('Multiply')],
+    ['screen', msg('Screen|blend mode')],
+    ['overlay', msg('Overlay')],
+    ['darken', msg('Darken')],
+    ['lighten', msg('Lighten')],
+    ['hard-light', msg('Hard light')],
+    ['soft-light', msg('Soft light')],
+    ['difference', msg('Difference')],
+  ];
   const SIZES = [
     ['1920x1080', '1920 × 1080'],
     ['2560x1440', '2560 × 1440'],
     ['3840x2160', '3840 × 2160 (4K)'],
-    ['3440x1440', '3440 × 1440 (wide)'],
-    ['1080x1920', '1080 × 1920 (upright)'],
+    ['3440x1440', msg('3440 × 1440 (wide)')],
+    ['1080x1920', msg('1080 × 1920 (upright)')],
   ];
-  const CURSOR = [['none', 'Ignores it'], ['follow', 'Follows it'], ['avoid', 'Keeps away']];
-  const ALIGN = [['left', 'Left'], ['center', 'Centre'], ['right', 'Right']];
-  const VALIGN = [['top', 'Top'], ['middle', 'Middle'], ['bottom', 'Bottom']];
-  const GROUPS = { blur: 'Blur', color: 'Colour', style: 'Style', motion: 'Motion', shape: 'Shape' };
+  const CURSOR = [['none', msg('Ignores it')], ['follow', msg('Follows it')], ['avoid', msg('Keeps away')]];
+  const ALIGN = [['left', msg('Left')], ['center', msg('Centre')], ['right', msg('Right')]];
+  const VALIGN = [['top', msg('Top')], ['middle', msg('Middle')], ['bottom', msg('Bottom')]];
+  const GROUPS = { blur: msg('Blur'), color: msg('Colour'), style: msg('Style'), motion: msg('Motion'), shape: msg('Shape') };
 
   const layer = $derived(editor.layer);
   const place = $derived(layer ? editor.place(layer) : null);
@@ -124,84 +137,84 @@
     {#if layer.type === 'text'}
       <section>
         <div class="words">
-          <textarea rows="2" maxlength="10000" aria-label="Text" value={get('text', '')} oninput={(e) => set('text', '')(e.currentTarget.value)} onchange={done}></textarea>
-          <Source {editor} link={link('text', false)} label="Text" kind="text" now={get('text', '')} />
+          <textarea rows="2" maxlength="10000" aria-label={tr('Text')} value={get('text', '')} oninput={(e) => set('text', '')(e.currentTarget.value)} onchange={done}></textarea>
+          <Source {editor} link={link('text', false)} label={tr('Text')} kind="text" now={get('text', '')} />
         </div>
-        {#if editor.bound(layer.text)}<p class="note">Viewers can change the text.</p>{/if}
-        <Field label="Size" value={get('font-size', 64)} {editor} link={link('font-size', false)} min={1} max={1000} step={1} unit="px" onchange={set('font-size', 64)} ondone={done} />
-        <Field label="Colour" kind="color" value={get('color', '#ffffff')} {editor} link={link('color')} onchange={set('color', '#ffffff')} ondone={done} />
+        {#if editor.bound(layer.text)}<p class="note">{tr('Viewers can change the text.')}</p>{/if}
+        <Field label={tr('Size')} value={get('font-size', 64)} {editor} link={link('font-size', false)} min={1} max={1000} step={1} unit="px" onchange={set('font-size', 64)} ondone={done} />
+        <Field label={tr('Colour')} kind="color" value={get('color', '#ffffff')} {editor} link={link('color')} onchange={set('color', '#ffffff')} ondone={done} />
         <FontPicker {editor} {layer} />
-        <Field label="Align" kind="choice" choices={ALIGN} value={get('align', 'center')} onchange={set('align', 'center')} />
-        <Field label="Vertical" kind="choice" choices={VALIGN} value={get('vertical-align', 'middle')} onchange={set('vertical-align', 'middle')} />
-        <Field label="Max width" value={get('max-width', 0)} min={0} max={editor.size[0] * 2} step={10} unit="px" onchange={(v) => set('max-width', 0)(v)} ondone={done} />
+        <Field label={tr('Align')} kind="choice" choices={words(ALIGN)} value={get('align', 'center')} onchange={set('align', 'center')} />
+        <Field label={tr('Vertical')} kind="choice" choices={words(VALIGN)} value={get('vertical-align', 'middle')} onchange={set('vertical-align', 'middle')} />
+        <Field label={tr('Max width')} value={get('max-width', 0)} min={0} max={editor.size[0] * 2} step={10} unit="px" onchange={(v) => set('max-width', 0)(v)} ondone={done} />
       </section>
     {:else if layer.type === 'image' || layer.type === 'video'}
       <section>
-        <Field label="File" kind="file" value={layer.source} onpick={() => pickAsset(layer.type, set('source'))} />
-        <Field label="Tint" kind="color" value={get('tint', '#ffffff')} {editor} link={link('tint')} onchange={set('tint', '#ffffff')} ondone={done} />
+        <Field label={tr('File')} kind="file" value={layer.source} onpick={() => pickAsset(layer.type, set('source'))} />
+        <Field label={tr('Tint')} kind="color" value={get('tint', '#ffffff')} {editor} link={link('tint')} onchange={set('tint', '#ffffff')} ondone={done} />
         {#if layer.type === 'image'}
-          <Field label="Smooth" kind="flag" value={get('smooth', true)} onchange={set('smooth', true)} />
+          <Field label={tr('Smooth')} kind="flag" value={get('smooth', true)} onchange={set('smooth', true)} />
         {/if}
       </section>
     {:else if layer.type === 'particles'}
       <section>
-        <Field label="Kind" kind="choice" choices={editor.particles.map((p) => [p.name, p.label])} value={get('preset', 'snow')} onchange={(v) => editor.edit(layer.id, (l) => { l.preset = v; const old = editor.particles.find((p) => p.label === l.name); if (!l.name || old) l.name = editor.particles.find((p) => p.name === v)?.label; })} />
-        <p class="note">{editor.particles.find((p) => p.name === get('preset', 'snow'))?.about ?? ''}</p>
-        <Field label="Amount" value={get('amount', 1)} {editor} link={link('amount', false)} min={0} max={10} step={0.05} onchange={set('amount', 1)} ondone={done} />
-        <Field label="Size" value={get('size', 1)} {editor} link={link('size', false)} min={0.05} max={10} step={0.05} onchange={set('size', 1)} ondone={done} />
-        <Field label="Speed" value={get('speed', 1)} {editor} link={link('speed', false)} min={0} max={10} step={0.05} onchange={set('speed', 1)} ondone={done} />
-        <Field label="Colour" kind="color" value={get('color', '#ffffff')} {editor} link={link('color')} onchange={set('color', '#ffffff')} ondone={done} />
-        <Field label="Where" kind="pair" value={editor.value(layer.area, editor.size)} min={1} max={100000} step={1} unit="px" onchange={(v) => editor.edit(layer.id, (l) => (l.area = v), 'area')} ondone={done} />
-        <Field label="With music" kind="flag" value={get('music', false)} {editor} link={link('music', false)} onchange={set('music', false)} />
-        <Field label="Cursor" kind="choice" choices={CURSOR} value={get('cursor', 'none')} onchange={set('cursor', 'none')} />
-        <Field label="Picture" kind="file" value={layer.image ?? ''} onpick={() => pickAsset('image', set('image'))} />
-        {#if layer.image}<button class="link" onclick={() => set('image')(undefined)}>Use the built-in picture</button>{/if}
-        <p class="note">They appear in “Where” (from the position, before turning): turn the layer to change the way they go.</p>
+        <Field label={tr('Kind')} kind="choice" choices={editor.particles.map((p) => [p.name, tr(p.label)])} value={get('preset', 'snow')} onchange={(v) => editor.edit(layer.id, (l) => { l.preset = v; const old = editor.particles.find((p) => p.label === l.name || tr(p.label) === l.name); const now = editor.particles.find((p) => p.name === v); if (!l.name || old) l.name = now && tr(now.label); })} />
+        <p class="note">{tr(editor.particles.find((p) => p.name === get('preset', 'snow'))?.about ?? '')}</p>
+        <Field label={tr('Amount')} value={get('amount', 1)} {editor} link={link('amount', false)} min={0} max={10} step={0.05} onchange={set('amount', 1)} ondone={done} />
+        <Field label={tr('Size')} value={get('size', 1)} {editor} link={link('size', false)} min={0.05} max={10} step={0.05} onchange={set('size', 1)} ondone={done} />
+        <Field label={tr('Speed')} value={get('speed', 1)} {editor} link={link('speed', false)} min={0} max={10} step={0.05} onchange={set('speed', 1)} ondone={done} />
+        <Field label={tr('Colour')} kind="color" value={get('color', '#ffffff')} {editor} link={link('color')} onchange={set('color', '#ffffff')} ondone={done} />
+        <Field label={tr('Where')} kind="pair" value={editor.value(layer.area, editor.size)} min={1} max={100000} step={1} unit="px" onchange={(v) => editor.edit(layer.id, (l) => (l.area = v), 'area')} ondone={done} />
+        <Field label={tr('With music')} kind="flag" value={get('music', false)} {editor} link={link('music', false)} onchange={set('music', false)} />
+        <Field label={tr('Cursor')} kind="choice" choices={words(CURSOR)} value={get('cursor', 'none')} onchange={set('cursor', 'none')} />
+        <Field label={tr('Picture')} kind="file" value={layer.image ?? ''} onpick={() => pickAsset('image', set('image'))} />
+        {#if layer.image}<button class="link" onclick={() => set('image')(undefined)}>{tr('Use the built-in picture')}</button>{/if}
+        <p class="note">{tr('They appear in “Where” (from the position, before turning): turn the layer to change the way they go.')}</p>
       </section>
     {:else if layer.type === 'color'}
       <section>
-        <Field label="Colour" kind="color" value={get('color', '#ffffff')} {editor} link={link('color')} onchange={set('color', '#ffffff')} ondone={done} />
+        <Field label={tr('Colour')} kind="color" value={get('color', '#ffffff')} {editor} link={link('color')} onchange={set('color', '#ffffff')} ondone={done} />
       </section>
     {/if}
 
     {#if placed}
       <section>
-        <h3>Place</h3>
-        <Field label="Position" kind="pair" {editor} link={link('position')} value={place.position} min={-100000} max={100000} step={1} unit="px" onchange={(v) => set('position')(v)} ondone={done} />
+        <h3>{tr('Place')}</h3>
+        <Field label={tr('Position')} kind="pair" {editor} link={link('position')} value={place.position} min={-100000} max={100000} step={1} unit="px" onchange={(v) => set('position')(v)} ondone={done} />
         {#if sized}
-          <Field label="Width" slider={false} value={size[0]} min={1} max={16384} step={1} unit="px" onchange={(v) => resizeTo(0, v)} ondone={done} />
-          <Field label="Height" slider={false} value={size[1]} min={1} max={16384} step={1} unit="px" onchange={(v) => resizeTo(1, v)} ondone={done} />
+          <Field label={tr('Width')} slider={false} value={size[0]} min={1} max={16384} step={1} unit="px" onchange={(v) => resizeTo(0, v)} ondone={done} />
+          <Field label={tr('Height')} slider={false} value={size[1]} min={1} max={16384} step={1} unit="px" onchange={(v) => resizeTo(1, v)} ondone={done} />
         {/if}
-        <Field label="Scale" value={place.scale[0]} {editor} link={link('scale')} min={0.01} max={5} step={0.01} onchange={both} ondone={done} />
-        <Field label="Rotation" value={place.rotation} {editor} link={link('rotation')} min={-180} max={180} limit={[-36000, 36000]} step={1} unit="°" onchange={set('rotation', 0)} ondone={done} />
-        <Field label="Depth" value={get('depth', 0)} {editor} link={link('depth', false)} min={-2} max={2} step={0.05} onchange={set('depth', 0)} ondone={done} />
-        <p class="note">Depth: how far it follows the cursor.</p>
+        <Field label={tr('Scale')} value={place.scale[0]} {editor} link={link('scale')} min={0.01} max={5} step={0.01} onchange={both} ondone={done} />
+        <Field label={tr('Rotation')} value={place.rotation} {editor} link={link('rotation')} min={-180} max={180} limit={[-36000, 36000]} step={1} unit="°" onchange={set('rotation', 0)} ondone={done} />
+        <Field label={tr('Depth')} value={get('depth', 0)} {editor} link={link('depth', false)} min={-2} max={2} step={0.05} onchange={set('depth', 0)} ondone={done} />
+        <p class="note">{tr('Depth: how far it follows the cursor.')}</p>
       </section>
     {/if}
 
     <section>
-      <h3>Look</h3>
-      <Field label="Visible" kind="flag" value={get('visible', true) !== false} {editor} link={link('visible', false)} onchange={set('visible', true)} />
-      <Field label="Opacity" value={get('opacity', 1)} {editor} link={link('opacity')} onchange={set('opacity', 1)} ondone={done} />
+      <h3>{tr('Look')}</h3>
+      <Field label={tr('Visible')} kind="flag" value={get('visible', true) !== false} {editor} link={link('visible', false)} onchange={set('visible', true)} />
+      <Field label={tr('Opacity')} value={get('opacity', 1)} {editor} link={link('opacity')} onchange={set('opacity', 1)} ondone={done} />
 {#if layer.type !== 'particles'}
-              <Field label="Blend" kind="choice" choices={BLENDS} value={get('blend', 'normal')} {editor} link={link('blend', false)} onchange={set('blend', 'normal')} />
+              <Field label={tr('Blend')} kind="choice" choices={words(BLENDS)} value={get('blend', 'normal')} {editor} link={link('blend', false)} onchange={set('blend', 'normal')} />
       {/if}
     </section>
 
     {#if effectsAllowed}
     <section>
-      <h3>Effects</h3>
+      <h3>{tr('Effects')}</h3>
       {#each layer.effects ?? [] as e, i (i)}
         {@const effect = effectOf(e.type)}
         <div class="effect">
           <div class="row">
-            <input type="checkbox" title="On" checked={editor.value(e.visible, true) !== false} onchange={(ev) => edits(i, (x) => (x.visible = ev.currentTarget.checked ? undefined : false))} />
-            <strong class="grow" title={effect?.about ?? e.file}>{e.type === 'shader' ? `Shader: ${String(e.file ?? '').split('/').pop()}` : (effect?.label ?? e.type)}</strong>
-            <button class="ghost small" onclick={() => moveEffect(i, -1)} disabled={i === 0} aria-label="Earlier">↑</button>
-            <button class="ghost small" onclick={() => moveEffect(i, 1)} disabled={i === layer.effects.length - 1} aria-label="Later">↓</button>
+            <input type="checkbox" title={tr('On')} checked={editor.value(e.visible, true) !== false} onchange={(ev) => edits(i, (x) => (x.visible = ev.currentTarget.checked ? undefined : false))} />
+            <strong class="grow" title={effect ? tr(effect.about) : e.file}>{e.type === 'shader' ? tr('Shader: {file}', { file: String(e.file ?? '').split('/').pop() }) : effect ? tr(effect.label) : e.type}</strong>
+            <button class="ghost small" onclick={() => moveEffect(i, -1)} disabled={i === 0} aria-label={tr('Earlier')}>↑</button>
+            <button class="ghost small" onclick={() => moveEffect(i, 1)} disabled={i === layer.effects.length - 1} aria-label={tr('Later')}>↓</button>
             <button
               class="ghost small danger"
-              aria-label="Remove"
+              aria-label={tr('Remove')}
               onclick={() => editor.edit(layer.id, (l) => { l.effects.splice(i, 1); if (!l.effects.length && l.type !== 'adjustment') l.effects = undefined; })}>✕</button
             >
           </div>
@@ -210,7 +223,7 @@
           {/if}
           {#each effect?.settings ?? [] as s (s.key)}
             <Field
-              label={s.label}
+              label={tr(s.label)}
               kind={s.type === 'image' ? 'file' : s.type}
               value={editor.value(e[s.key], otherwise(s))}
               {editor}
@@ -219,7 +232,7 @@
               max={s.max}
               step={s.step}
               unit={s.unit ?? ''}
-              choices={s.choices ?? []}
+              choices={words(s.choices ?? [])}
               onchange={(v) => edits(i, (x) => editor.assign(x, s.key, v), s.key)}
               ondone={done}
               onpick={() => pickAsset('image', (path) => edits(i, (x) => (x[s.key] = path)))}
@@ -227,38 +240,38 @@
           {/each}
         </div>
       {/each}
-      <select value="" aria-label="Add an effect" onchange={(e) => { addEffect(e.currentTarget.value); e.currentTarget.value = ''; }}>
-        <option value="">Add an effect…</option>
+      <select value="" aria-label={tr('Add an effect')} onchange={(e) => { addEffect(e.currentTarget.value); e.currentTarget.value = ''; }}>
+        <option value="">{tr('Add an effect…')}</option>
         {#each groups as [label, list] (label)}
-          <optgroup {label}>
-            {#each list as e (e.name)}<option value={e.name} title={e.about}>{e.label}</option>{/each}
+          <optgroup label={tr(label)}>
+            {#each list as e (e.name)}<option value={e.name} title={tr(e.about)}>{tr(e.label)}</option>{/each}
           </optgroup>
         {/each}
-        <option value="shader" title="A WGSL file of your own">Your own shader…</option>
+        <option value="shader" title={tr('A WGSL file of your own')}>{tr('Your own shader…')}</option>
       </select>
     </section>
     {/if}
   {:else}
-    <h2>Wallpaper</h2>
+    <h2>{tr('Wallpaper')}</h2>
     <section>
-      <Field label="Size" kind="choice" value={sizeId} choices={SIZES.some(([id]) => id === sizeId) ? SIZES : [[sizeId, editor.size.join(' × ')], ...SIZES]} onchange={(v) => wall('size', v.split('x').map(Number))} />
-      <Field label="Background" kind="color" value={editor.value(editor.doc.background, '#000000')} {editor} link={wallLink('background')} onchange={(v) => wall('background', v)} ondone={done} />
-      <p class="note">The background shows where no layer covers it.</p>
+      <Field label={tr('Size')} kind="choice" value={sizeId} choices={SIZES.some(([id]) => id === sizeId) ? words(SIZES) : [[sizeId, editor.size.join(' × ')], ...words(SIZES)]} onchange={(v) => wall('size', v.split('x').map(Number))} />
+      <Field label={tr('Background')} kind="color" value={editor.value(editor.doc.background, '#000000')} {editor} link={wallLink('background')} onchange={(v) => wall('background', v)} ondone={done} />
+      <p class="note">{tr('The background shows where no layer covers it.')}</p>
     </section>
     <section>
-      <h3>Parallax</h3>
-      <Field label="Amount" value={editor.value(parallax?.amount, parallax ? 0.05 : 0)} {editor} link={parallax ? { key: 'amount', moves: false, raw: parallax.amount, set: (raw) => editor.change((doc) => (doc.parallax.amount = made(raw))) } : null} max={0.2} step={0.005} onchange={(v) => setParallax('amount', v)} ondone={done} />
-      <Field label="Smoothing" value={editor.value(parallax?.smoothing, 0.15)} max={2} step={0.05} unit="s" onchange={(v) => setParallax('smoothing', v)} ondone={done} />
-      <p class="note">Layers with a depth follow the cursor.</p>
+      <h3>{tr('Parallax')}</h3>
+      <Field label={tr('Amount')} value={editor.value(parallax?.amount, parallax ? 0.05 : 0)} {editor} link={parallax ? { key: 'amount', moves: false, raw: parallax.amount, set: (raw) => editor.change((doc) => (doc.parallax.amount = made(raw))) } : null} max={0.2} step={0.005} onchange={(v) => setParallax('amount', v)} ondone={done} />
+      <Field label={tr('Smoothing')} value={editor.value(parallax?.smoothing, 0.15)} max={2} step={0.05} unit="s" onchange={(v) => setParallax('smoothing', v)} ondone={done} />
+      <p class="note">{tr('Layers with a depth follow the cursor.')}</p>
     </section>
     <ViewerSettings {editor} />
     <section>
-      <h3>In the library</h3>
-      <textarea rows="3" maxlength="5000" aria-label="Description" placeholder="Description" value={editor.project.description ?? ''} onchange={(e) => editor.changeProject((p) => (p.description = e.currentTarget.value))}></textarea>
+      <h3>{tr('In the library')}</h3>
+      <textarea rows="3" maxlength="5000" aria-label={tr('Description')} placeholder={tr('Description')} value={editor.project.description ?? ''} onchange={(e) => editor.changeProject((p) => (p.description = e.currentTarget.value))}></textarea>
       <input
         type="text"
-        placeholder="Tags, separated by commas"
-        aria-label="Tags"
+        placeholder={tr('Tags, separated by commas')}
+        aria-label={tr('Tags')}
         value={(editor.project.tags ?? []).join(', ')}
         onchange={(e) => editor.changeProject((p) => (p.tags = e.currentTarget.value.split(',').map((t) => t.trim()).filter(Boolean)))}
       />
@@ -267,7 +280,7 @@
 
   {#if editor.problems.length || editor.scriptProblems.length}
     <section class="problems">
-      <h3>Problems</h3>
+      <h3>{tr('Problems')}</h3>
       {#each [...editor.problems, ...editor.scriptProblems] as p (p)}<p>{p}</p>{/each}
     </section>
   {/if}

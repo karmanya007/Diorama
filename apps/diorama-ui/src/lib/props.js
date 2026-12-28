@@ -1,18 +1,20 @@
 // Wallpaper Engine property definitions (`general.properties` of
 // project.json) turned into form fields.
 
+import { msg, tr } from './i18n.svelte.js';
+
 /** Labels WE's own UI gives its localisation keys. */
 const KNOWN = {
-  ui_browse_properties_scheme_color: 'Scheme color',
-  ui_browse_properties_alignment: 'Alignment',
-  ui_browse_properties_volume: 'Volume',
-  ui_browse_properties_playback_rate: 'Playback rate',
+  ui_browse_properties_scheme_color: msg('Scheme color'),
+  ui_browse_properties_alignment: msg('Alignment'),
+  ui_browse_properties_volume: msg('Volume'),
+  ui_browse_properties_playback_rate: msg('Playback rate'),
 };
 
 /** Plain text from a label that may hold HTML or a localisation key. */
 export function labelOf(name, def) {
   const raw = String(def?.text ?? '').trim();
-  if (KNOWN[raw]) return KNOWN[raw];
+  if (KNOWN[raw]) return tr(KNOWN[raw]);
   if (/^ui_[a-z0-9_]+$/.test(raw) || raw === '') {
     const base = (raw || name).replace(/^ui_(browse_properties_|editor_properties_)?/, '');
     const words = base.replaceAll('_', ' ').trim();

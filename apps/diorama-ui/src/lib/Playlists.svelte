@@ -2,6 +2,7 @@
   import { app, attempt, refreshStatus, toast, itemFor, monitorName } from './state.svelte.js';
   import * as api from './api.js';
   import Preview from './Preview.svelte';
+  import { tr, trn } from './i18n.svelte.js';
 
   let lists = $state([]);
   let editing = $state(null);
@@ -27,8 +28,10 @@
   const title = (path) => itemFor(path)?.title ?? path.split(/[\\/]/).pop();
   const summary = (p) =>
     p.schedule.mode === 'interval'
-      ? `every ${p.schedule.minutes} min${p.order === 'shuffle' ? ', shuffled' : ''}`
-      : 'by time of day';
+      ? p.order === 'shuffle'
+        ? tr('every {n} min, shuffled', { n: p.schedule.minutes })
+        : tr('every {n} min', { n: p.schedule.minutes })
+      : tr('by time of day');
   const where = (p) =>
     outputs.filter((o) => o.playlist === p.name).map(monitorName).join(', ');
 
@@ -69,7 +72,7 @@
     const e = editing;
     const name = e.name.trim();
     if (!name || !e.items.length) {
-      toast('A playlist needs a name and at least one wallpaper');
+      toast(tr('A playlist needs a name and at least one wallpaper'));
       return;
     }
     const playlist = {
@@ -90,7 +93,7 @@
   }
 
   async function remove_(p) {
-    if (!confirm(`Delete the playlist ${p.name}?`)) return;
+    if (!confirm(tr('Delete the playlist {name}?', { name: p.name }))) return;
     await attempt(async () => {
       await api.deletePlaylist(p.name);
       await load();
@@ -101,41 +104,41 @@
   async function playIt(p) {
     await attempt(async () => {
       await api.play(p.name, playOn ? [playOn] : []);
-      toast(`Playing ${p.name}`);
+      toast(tr('Playing {name}', { name: p.name }));
       await refreshStatus();
     });
   }
 </script>
 
 <header class="row">
-  <h1>Playlists</h1>
+  <h1>{tr('Playlists')}</h1>
   <div class="spacer"></div>
   <label class="row muted">
-    Play on
+    {tr('Play on')}
     <select bind:value={playOn}>
-      <option value="">all monitors</option>
+      <option value="">{tr('all monitors')}</option>
       {#each outputs as o (o.id)}<option value={o.id}>{monitorName(o)}</option>{/each}
     </select>
   </label>
-  <button class="primary" onclick={() => edit(null)}>New playlist</button>
+  <button class="primary" onclick={() => edit(null)}>{tr('New playlist')}</button>
 </header>
 
 <section class="scroll">
   {#if editing}
     <div class="card editor">
       <div class="row">
-        <input type="text" placeholder="Playlist name" bind:value={editing.name} aria-label="Name" />
+        <input type="text" placeholder={tr('Playlist name')} bind:value={editing.name} aria-label={tr('Name')} />
         <div class="spacer"></div>
-        <button class="ghost" onclick={() => (editing = null)}>Cancel</button>
-        <button class="primary" onclick={save}>Save</button>
+        <button class="ghost" onclick={() => (editing = null)}>{tr('Cancel')}</button>
+        <button class="primary" onclick={save}>{tr('Save')}</button>
       </div>
       <div class="row wrap">
-        <label class="row"><input type="radio" bind:group={editing.mode} value="interval" /> Change every</label>
-        <input type="number" min="1" class="minutes" bind:value={editing.every} disabled={editing.mode !== 'interval'} aria-label="Minutes" />
-        <span class="muted">minutes</span>
-        <label class="row"><input type="checkbox" bind:checked={editing.shuffle} disabled={editing.mode !== 'interval'} /> Shuffle</label>
+        <label class="row"><input type="radio" bind:group={editing.mode} value="interval" /> {tr('Change every')}</label>
+        <input type="number" min="1" class="minutes" bind:value={editing.every} disabled={editing.mode !== 'interval'} aria-label={tr('Minutes')} />
+        <span class="muted">{tr('minutes')}</span>
+        <label class="row"><input type="checkbox" bind:checked={editing.shuffle} disabled={editing.mode !== 'interval'} /> {tr('Shuffle')}</label>
         <span class="divider"></span>
-        <label class="row"><input type="radio" bind:group={editing.mode} value="time-of-day" /> By time of day</label>
+        <label class="row"><input type="radio" bind:group={editing.mode} value="time-of-day" /> {tr('By time of day')}</label>
       </div>
       <ol class="items">
         {#each editing.items as path, i (path + i)}
@@ -143,36 +146,36 @@
           <li class="row">
             <span class="thumb"><Preview path={item?.preview} alt="" /></span>
             {#if editing.mode === 'time-of-day'}
-              <input type="time" bind:value={editing.times[i]} aria-label="Start time" />
+              <input type="time" bind:value={editing.times[i]} aria-label={tr('Start time')} />
             {/if}
             <span class="grow">{title(path)}</span>
-            <button class="ghost" onclick={() => move(i, -1)} aria-label="Move up">↑</button>
-            <button class="ghost" onclick={() => move(i, 1)} aria-label="Move down">↓</button>
-            <button class="ghost danger" onclick={() => remove(i)} aria-label="Remove">✕</button>
+            <button class="ghost" onclick={() => move(i, -1)} aria-label={tr('Move up')}>↑</button>
+            <button class="ghost" onclick={() => move(i, 1)} aria-label={tr('Move down')}>↓</button>
+            <button class="ghost danger" onclick={() => remove(i)} aria-label={tr('Remove')}>✕</button>
           </li>
         {/each}
       </ol>
-      <select onchange={(e) => { add(e.currentTarget.value); e.currentTarget.value = ''; }} aria-label="Add a wallpaper">
-        <option value="">Add a wallpaper…</option>
-        {#each playable as it (it.path)}<option value={it.path}>{it.title} ({it.kind})</option>{/each}
+      <select onchange={(e) => { add(e.currentTarget.value); e.currentTarget.value = ''; }} aria-label={tr('Add a wallpaper')}>
+        <option value="">{tr('Add a wallpaper…')}</option>
+        {#each playable as it (it.path)}<option value={it.path}>{it.title} ({tr(it.kind)})</option>{/each}
       </select>
     </div>
   {/if}
 
   {#if !lists.length && !editing}
-    <p class="muted">No playlists yet. Create one here, or use “Add to playlist” on any wallpaper.</p>
+    <p class="muted">{tr('No playlists yet. Create one here, or use “Add to playlist” on any wallpaper.')}</p>
   {/if}
 
   {#each lists as p (p.name)}
     <div class="card entry">
       <div class="row">
         <h2>{p.name}</h2>
-        <span class="chip">{p.items.length} wallpapers · {summary(p)}</span>
-        {#if where(p)}<span class="chip on">playing on {where(p)}</span>{/if}
+        <span class="chip">{trn(p.items.length, '{n} wallpaper', '{n} wallpapers')} · {summary(p)}</span>
+        {#if where(p)}<span class="chip on">{tr('playing on {monitors}', { monitors: where(p) })}</span>{/if}
         <div class="spacer"></div>
-        <button class="ghost danger" onclick={() => remove_(p)}>Delete</button>
-        <button onclick={() => edit(p)}>Edit</button>
-        <button class="primary" onclick={() => playIt(p)}>Play</button>
+        <button class="ghost danger" onclick={() => remove_(p)}>{tr('Delete')}</button>
+        <button onclick={() => edit(p)}>{tr('Edit')}</button>
+        <button class="primary" onclick={() => playIt(p)}>{tr('Play')}</button>
       </div>
       <div class="strip">
         {#each p.items as path, i (path + i)}

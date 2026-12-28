@@ -2,6 +2,8 @@
   // An effect of the wallpaper's own: its WGSL file and the values it gets
   // (`s.<name>` in the shader, numbers or colours).
   import Field from './Field.svelte';
+  import { tr } from '../i18n.svelte.js';
+  import Rich from '../Rich.svelte';
 
   let { editor, effect, edit, pick } = $props();
 
@@ -33,8 +35,8 @@
   });
 </script>
 
-<Field label="File" kind="file" value={effect.file} onpick={pick} />
-<Field label="Room" value={editor.value(effect.room, 0)} min={0} max={1000} step={1} unit="px" onchange={(v) => edit((x) => (x.room = v || undefined), 'room')} />
+<Field label={tr('File')} kind="file" value={effect.file} onpick={pick} />
+<Field label={tr('Room')} value={editor.value(effect.room, 0)} min={0} max={1000} step={1} unit="px" onchange={(v) => edit((x) => (x.room = v || undefined), 'room')} />
 {#each names as key (key)}
   <div class="value">
     <Field
@@ -50,18 +52,18 @@
       onchange={(v) => edit((x) => editor.assign(x.values, key, v), key)}
       ondone={() => editor.settle()}
     />
-    <button class="ghost small danger" aria-label="Remove {key}" onclick={() => edit((x) => delete x.values[key])}>✕</button>
+    <button class="ghost small danger" aria-label={tr('Remove {name}', { name: key })} onclick={() => edit((x) => delete x.values[key])}>✕</button>
   </div>
 {/each}
 <form class="row add" onsubmit={add}>
-  <input type="text" bind:value={name} maxlength="32" placeholder="name" aria-label="Name of a new value" spellcheck="false" />
-  <select bind:value={kind} aria-label="What it is">
-    <option value="number">Number</option>
-    <option value="color">Colour</option>
+  <input type="text" bind:value={name} maxlength="32" placeholder={tr('name')} aria-label={tr('Name of a new value')} spellcheck="false" />
+  <select bind:value={kind} aria-label={tr('What it is')}>
+    <option value="number">{tr('Number')}</option>
+    <option value="color">{tr('Colour')}</option>
   </select>
-  <button type="submit" disabled={!valid}>Add</button>
+  <button type="submit" disabled={!valid}>{tr('Add')}</button>
 </form>
-<p class="note">In the shader: <code>s.{names[0] ?? 'name'}</code>; <code>fn effect(uv: vec2&lt;f32&gt;) -&gt; vec4&lt;f32&gt;</code> draws it, <code>pixel(uv)</code> is the layer.</p>
+<p class="note"><Rich text={tr('In the shader: `s.{name}`. `fn effect(uv: vec2<f32>) -> vec4<f32>` draws it, `pixel(uv)` is the layer.', { name: names[0] ?? 'name' })} /></p>
 
 <style>
   .value {

@@ -2,17 +2,18 @@
   // Asks for the title and size of a new wallpaper, and makes it.
   import { app, attempt } from '../state.svelte.js';
   import * as api from '../api.js';
+  import { tr } from '../i18n.svelte.js';
 
   let { onclose } = $props();
 
   let dialog;
-  let title = $state('My wallpaper');
+  let title = $state(tr('My wallpaper'));
   let busy = $state(false);
 
   const main = $derived((app.status?.outputs ?? []).find((o) => o.primary) ?? app.status?.outputs?.[0]);
   const sizes = $derived.by(() => {
-    const own = main ? [[`${main.width}x${main.height}`, `${main.width} × ${main.height} (your main monitor)`]] : [];
-    const usual = [['1920x1080', '1920 × 1080'], ['2560x1440', '2560 × 1440'], ['3840x2160', '3840 × 2160 (4K)'], ['1080x1920', '1080 × 1920 (upright)']];
+    const own = main ? [[`${main.width}x${main.height}`, tr('{size} (your main monitor)', { size: `${main.width} × ${main.height}` })]] : [];
+    const usual = [['1920x1080', '1920 × 1080'], ['2560x1440', '2560 × 1440'], ['3840x2160', '3840 × 2160 (4K)'], ['1080x1920', tr('1080 × 1920 (upright)')]];
     return [...own, ...usual.filter(([id]) => id !== own[0]?.[0])];
   });
   let size = $state('');
@@ -37,22 +38,22 @@
 
 <dialog bind:this={dialog} onclose={() => onclose()}>
   <form onsubmit={make}>
-    <h2>New wallpaper</h2>
+    <h2>{tr('New wallpaper')}</h2>
     <label>
-      <span class="muted">Title</span>
+      <span class="muted">{tr('Title')}</span>
       <input type="text" bind:value={title} maxlength="60" required />
     </label>
     <label>
-      <span class="muted">Size</span>
+      <span class="muted">{tr('Size')}</span>
       <select value={chosen} onchange={(e) => (size = e.currentTarget.value)}>
         {#each sizes as [id, text] (id)}<option value={id}>{text}</option>{/each}
       </select>
     </label>
-    <p class="muted note">It goes into Documents › Diorama. Other screens scale it.</p>
+    <p class="muted note">{tr('It goes into Documents › Diorama. Other screens scale it.')}</p>
     <div class="row">
       <div class="spacer"></div>
-      <button type="button" class="ghost" onclick={() => onclose()}>Cancel</button>
-      <button type="submit" class="primary" disabled={busy || !title.trim()}>Make it</button>
+      <button type="button" class="ghost" onclick={() => onclose()}>{tr('Cancel')}</button>
+      <button type="submit" class="primary" disabled={busy || !title.trim()}>{tr('Make it')}</button>
     </div>
   </form>
 </dialog>

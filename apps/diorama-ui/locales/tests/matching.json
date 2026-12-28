@@ -1,0 +1,15 @@
+[
+  ["zh-CN", ["zh-CN", "zh-TW"], "zh-CN"],
+  ["zh-Hans-SG", ["zh-CN", "zh-TW"], "zh-CN"],
+  ["zh", ["zh-CN"], "zh-CN"],
+  ["zh-Hant-TW", ["zh-CN", "zh-TW"], "zh-TW"],
+  ["zh-HK", ["zh-CN", "zh-TW"], "zh-TW"],
+  ["zh-TW", ["zh-CN"], null],
+  ["zh_CN.UTF-8", ["zh-CN"], "zh-CN"],
+  ["de-AT", ["de", "fr"], "de"],
+  ["pt-PT", ["pt-BR"], "pt-BR"],
+  ["en-GB", ["de"], "en"],
+  ["ja", ["zh-CN"], null],
+  ["C", ["zh-CN"], null],
+  ["", ["zh-CN"], null]
+]

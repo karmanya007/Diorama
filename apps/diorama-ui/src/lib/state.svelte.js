@@ -1,5 +1,14 @@
 // State shared by the views: dioramad's status, the library, the selection.
 import * as api from './api.js';
+import { msg } from './i18n.js';
+
+/** Words that come from dioramad and the library, shown with `tr`. */
+export const WORDS = [
+  ...[msg('scene'), msg('video'), msg('web'), msg('image')],
+  ...[msg('everyone'), msg('questionable'), msg('mature')],
+  ...[msg('light'), msg('moderate'), msg('heavy')],
+  ...[msg('visible'), msg('maximized'), msg('fullscreen')],
+];
 
 export const app = $state({
   /** dioramad's status (null until the first answer). */

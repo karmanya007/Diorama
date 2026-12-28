@@ -3,6 +3,7 @@
   import * as api from './api.js';
   import Presets from './Presets.svelte';
   import Preview from './Preview.svelte';
+  import { tr } from './i18n.svelte.js';
 
   let { onopen } = $props();
 
@@ -26,8 +27,8 @@
 </script>
 
 <header class="row">
-  <h1>Monitors</h1>
-  <span class="muted">Pick a monitor, then choose what it shows from the library.</span>
+  <h1>{tr('Monitors')}</h1>
+  <span class="muted">{tr('Pick a monitor, then choose what it shows from the library.')}</span>
 </header>
 
 <section class="scroll">
@@ -47,7 +48,7 @@
           style:width="calc({pct(o.width, box.w)} - 6px)"
           style:height="calc({pct(o.height, box.h)} - 6px)"
           onclick={() => choose(o)}
-          title="Choose what {monitorName(o)} shows"
+          title={tr('Choose what {monitor} shows', { monitor: monitorName(o) })}
         >
           <Preview path={item?.preview ?? (item?.kind === 'image' ? item.path : null)} alt="" />
           <span class="label">
@@ -64,20 +65,20 @@
         <div class="card entry">
           <div class="row">
             <h2>{monitorName(o)}</h2>
-            {#if o.primary}<span class="chip">primary</span>{/if}
-            <span class="chip">{o.stopped ? `stopped (${o.coverage})` : o.paused ? `paused (${o.coverage})` : 'playing'}</span>
+            {#if o.primary}<span class="chip">{tr('primary')}</span>{/if}
+            <span class="chip">{o.stopped ? tr('stopped ({why})', { why: tr(o.coverage) }) : o.paused ? tr('paused ({why})', { why: tr(o.coverage) }) : tr('playing')}</span>
             <div class="spacer"></div>
             {#if o.playlist}
-              <span class="chip">playlist: {o.playlist}</span>
-              <button onclick={() => attempt(async () => { await api.next([o.id]); await refreshStatus(); })}>Next</button>
+              <span class="chip">{tr('playlist: {name}', { name: o.playlist })}</span>
+              <button onclick={() => attempt(async () => { await api.next([o.id]); await refreshStatus(); })}>{tr('Next')}</button>
             {/if}
-            <button class="primary" onclick={() => choose(o)}>Change…</button>
+            <button class="primary" onclick={() => choose(o)}>{tr('Change…')}</button>
           </div>
           <div class="muted">
             {#if o.content}
-              {item?.title ?? o.content.path} · {o.content.kind}
+              {item?.title ?? o.content.path} · {tr(o.content.kind)}
             {:else}
-              Nothing (the Windows wallpaper shows)
+              {tr('Nothing (the system’s own wallpaper shows)')}
             {/if}
           </div>
         </div>
@@ -86,7 +87,7 @@
 
     <Presets />
   {:else}
-    <p class="muted">Waiting for dioramad…</p>
+    <p class="muted">{tr('Waiting for dioramad…')}</p>
   {/if}
 </section>
 

@@ -222,6 +222,29 @@ pub struct TrayState {
     pub paused: bool,
     /// A playlist is running (Next wallpaper is enabled).
     pub can_next: bool,
+    pub labels: TrayLabels,
+}
+
+/// The tray menu's texts, in the user's language.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TrayLabels {
+    pub open: &'static str,
+    pub next: &'static str,
+    pub pause: &'static str,
+    pub resume: &'static str,
+    pub quit: &'static str,
+}
+
+impl Default for TrayLabels {
+    fn default() -> Self {
+        Self {
+            open: "Open Diorama",
+            next: "Next wallpaper",
+            pause: "Pause",
+            resume: "Resume",
+            quit: "Quit",
+        }
+    }
 }
 
 impl DesktopEvent {

@@ -8,6 +8,8 @@
   import Field from './Field.svelte';
   import { RANGES, around, keyAt, sourceOf } from './motion.js';
   import Source from './Source.svelte';
+  import { tr, trn } from '../i18n.svelte.js';
+  import Rich from '../Rich.svelte';
 
   let { label, value, editor = null, link = null, kind = 'number', min = 0, max = 1, step = 0.01, unit = '', choices = [], onchange, ondone = () => {}, onpick = () => {}, slider = true, limit = [min, max] } = $props();
 
@@ -85,8 +87,8 @@
   {:else if kind === 'flag'}
     <input type="checkbox" checked={!!value} aria-label={label} onchange={(e) => { onchange(e.currentTarget.checked); ondone(); }} />
   {:else if kind === 'file'}
-    <span class="grow muted name" title={value}>{value ? String(value).split('/').pop() : 'none'}</span>
-    <button onclick={onpick}>Choose…</button>
+    <span class="grow muted name" title={value}>{value ? String(value).split('/').pop() : tr('none')}</span>
+    <button onclick={onpick}>{tr('Choose…')}</button>
   {/if}
   {#if link}
     {#if kind === 'flag' || kind === 'color' || kind === 'none'}<span class="grow"></span>{/if}
@@ -95,20 +97,20 @@
 </div>
 {/if}
 {#if source === 'setting'}
-  <div class="more">Viewers change it with “{labelOf(link.raw.property, editor.project.general?.properties?.[link.raw.property])}”.</div>
+  <div class="more">{tr('Viewers change it with “{name}”.', { name: labelOf(link.raw.property, editor.project.general?.properties?.[link.raw.property]) })}</div>
 {:else if source === 'keys'}
   <div class="more row">
-    <button class="ghost small" disabled={before === null} onclick={() => editor.pause(before)} title="To the key before" aria-label="To the key before">◀</button>
-    <button class="ghost small" class:keyed={keyed >= 0} onclick={toggleKey} title={keyed >= 0 ? 'Remove this key' : 'Add a key here'} aria-label={keyed >= 0 ? 'Remove this key' : 'Add a key here'}>{keyed >= 0 ? '◆' : '◇'}</button>
-    <button class="ghost small" disabled={after === null} onclick={() => editor.pause(after)} title="To the key after" aria-label="To the key after">▶</button>
-    <span>{link.raw.keys.length === 1 ? 'One key: go to another time and change it' : `${link.raw.keys.length} keys`}</span>
+    <button class="ghost small" disabled={before === null} onclick={() => editor.pause(before)} title={tr('To the key before')} aria-label={tr('To the key before')}>◀</button>
+    <button class="ghost small" class:keyed={keyed >= 0} onclick={toggleKey} title={keyed >= 0 ? tr('Remove this key') : tr('Add a key here')} aria-label={keyed >= 0 ? tr('Remove this key') : tr('Add a key here')}>{keyed >= 0 ? '◆' : '◇'}</button>
+    <button class="ghost small" disabled={after === null} onclick={() => editor.pause(after)} title={tr('To the key after')} aria-label={tr('To the key after')}>▶</button>
+    <span>{link.raw.keys.length === 1 ? tr('One key: go to another time and change it') : trn(link.raw.keys.length, '{n} key', '{n} keys')}</span>
   </div>
 {:else if source === 'script'}
   <div class="script">
     <textarea
       rows="3"
       spellcheck="false"
-      aria-label="Script of {label}"
+      aria-label={tr('Script of {name}', { name: label })}
       value={link.raw.script}
       onchange={(e) => link.set({ ...copy(link.raw), script: e.currentTarget.value }, 'script')}
       onkeydown={(e) => {
@@ -120,14 +122,14 @@
         e.stopPropagation();
       }}
     ></textarea>
-    <span>Returns the value. It has <code>value</code>, <code>time</code>, <code>cursor</code>, <code>sound</code>, <code>clock</code>, <code>settings</code>, <code>wallpaper</code> and <code>memory</code>. Ctrl+Enter applies it.</span>
+    <span><Rich text={tr('Returns the value. It has `value`, `time`, `cursor`, `sound`, `clock`, `settings`, `wallpaper` and `memory`. Ctrl+Enter applies it.')} /></span>
   </div>
 {:else if source === 'audio'}
   <div class="sound">
-    <Field label="Loud" {kind} value={editor.value(link.raw.to, value)} {min} {max} {step} {unit} {slider} onchange={(v) => heard('to', v)} {ondone} />
-    <Field label="Listens to" kind="choice" choices={RANGES} value={link.raw.audio} onchange={(v) => heard('audio', v)} />
-    <Field label="Quiet below" value={link.raw.threshold ?? 0.3} min={0} max={0.95} onchange={(v) => heard('threshold', v)} {ondone} />
-    <Field label="Smoothing" value={link.raw.smooth ?? 0.1} min={0} max={2} unit="s" onchange={(v) => heard('smooth', v)} {ondone} />
+    <Field label={tr('Loud')} {kind} value={editor.value(link.raw.to, value)} {min} {max} {step} {unit} {slider} onchange={(v) => heard('to', v)} {ondone} />
+    <Field label={tr('Listens to')} kind="choice" choices={RANGES.map(([id, text]) => [id, tr(text)])} value={link.raw.audio} onchange={(v) => heard('audio', v)} />
+    <Field label={tr('Quiet below')} value={link.raw.threshold ?? 0.3} min={0} max={0.95} onchange={(v) => heard('threshold', v)} {ondone} />
+    <Field label={tr('Smoothing')} value={link.raw.smooth ?? 0.1} min={0} max={2} unit="s" onchange={(v) => heard('smooth', v)} {ondone} />
   </div>
 {/if}
 

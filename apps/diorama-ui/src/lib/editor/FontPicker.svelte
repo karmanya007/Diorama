@@ -4,6 +4,7 @@
   import { attempt, toast } from '../state.svelte.js';
   import * as api from '../api.js';
   import Popover from '../Popover.svelte';
+  import { tr } from '../i18n.svelte.js';
 
   let { editor, layer } = $props();
 
@@ -19,7 +20,7 @@
 
   const font = $derived(String(editor.value(layer.font, '') ?? ''));
   const family = $derived(font.startsWith(SYSTEM) ? font.slice(SYSTEM.length) : null);
-  const shown = $derived(family ?? (font ? font.split('/').pop() : 'Default'));
+  const shown = $derived(family ?? (font ? font.split('/').pop() : tr('Default')));
   // Files that texts of this wallpaper use already.
   const files = $derived([...new Set(editor.layers.map((l) => l.font).filter((f) => typeof f === 'string' && f && !f.startsWith(SYSTEM)))]);
   const found = $derived.by(() => {
@@ -53,48 +54,48 @@
   async function include() {
     await attempt(async () => {
       set(await api.editorAddFont(editor.dir, family, !!layer.bold, !!layer.italic));
-      toast('The font file is in the wallpaper now');
+      toast(tr('The font file is in the wallpaper now'));
     });
   }
 </script>
 
 <div class="field">
-  <span class="label">Font</span>
+  <span class="label">{tr('Font')}</span>
   <button class="current" bind:this={button} aria-expanded={open} onclick={() => { open = !open; query = ''; }}>
     <span class="name" style:font-family={sample(family)}>{shown}</span>
     <span aria-hidden="true">▾</span>
   </button>
   {#if family !== null}
-    <button class="style" class:on={layer.bold} aria-pressed={!!layer.bold} title="Bold" onclick={() => flag('bold')}><b>B</b></button>
-    <button class="style" class:on={layer.italic} aria-pressed={!!layer.italic} title="Italic" onclick={() => flag('italic')}><i>I</i></button>
+    <button class="style" class:on={layer.bold} aria-pressed={!!layer.bold} title={tr('Bold')} onclick={() => flag('bold')}><b>B</b></button>
+    <button class="style" class:on={layer.italic} aria-pressed={!!layer.italic} title={tr('Italic')} onclick={() => flag('italic')}><i>I</i></button>
   {/if}
 </div>
 {#if family !== null}
   <p class="note">
-    Others see {family} only if they have it.
-    <button class="link" onclick={include}>Put its file in the wallpaper</button> if its licence lets you share it.
+    {tr('Others see {font} only if they have it. If its licence lets you share it:', { font: family })}
+    <button class="link" onclick={include}>{tr('Put its file in the wallpaper')}</button>
   </p>
 {:else if !font}
-  <p class="note">The default differs between computers.</p>
+  <p class="note">{tr('The default differs between computers.')}</p>
 {/if}
 
 {#if open}
   <Popover anchor={button} width={280} height={360} onclose={() => (open = false)}>
-    <input type="search" placeholder="Search fonts" bind:value={query} bind:this={search} aria-label="Search fonts" onkeydown={(e) => e.key === 'Enter' && found.length && set(SYSTEM + found[0])} />
-    <div class="list scroll" role="listbox" aria-label="Fonts">
+    <input type="search" placeholder={tr('Search fonts')} bind:value={query} bind:this={search} aria-label={tr('Search fonts')} onkeydown={(e) => e.key === 'Enter' && found.length && set(SYSTEM + found[0])} />
+    <div class="list scroll" role="listbox" aria-label={tr('Fonts')}>
       {#if !query}
-        <button role="option" aria-selected={!font} class:on={!font} onclick={() => set('')}>Default</button>
+        <button role="option" aria-selected={!font} class:on={!font} onclick={() => set('')}>{tr('Default')}</button>
         {#each files as f (f)}
-          <button role="option" aria-selected={font === f} class:on={font === f} onclick={() => set(f)}>{f.split('/').pop()} <span class="muted">(in the wallpaper)</span></button>
+          <button role="option" aria-selected={font === f} class:on={font === f} onclick={() => set(f)}>{f.split('/').pop()} <span class="muted">{tr('(in the wallpaper)')}</span></button>
         {/each}
       {/if}
       {#each found as f (f)}
         <button role="option" aria-selected={family === f} class:on={family === f} title={f} style:font-family={sample(f)} onclick={() => set(SYSTEM + f)}>{f}</button>
       {:else}
-        <p class="muted">{editor.fonts.length ? 'No font of that name.' : 'Looking for fonts…'}</p>
+        <p class="muted">{editor.fonts.length ? tr('No font of that name.') : tr('Looking for fonts…')}</p>
       {/each}
     </div>
-    <button onclick={choose}>Choose a font file…</button>
+    <button onclick={choose}>{tr('Choose a font file…')}</button>
   </Popover>
 {/if}
 
