@@ -2,10 +2,10 @@
 
 All notable changes to Diorama are listed here. Versions follow [Semantic Versioning](https://semver.org); before 1.0, minor versions may change behaviour.
 
-## Unreleased
+## 1.4.1 (2026-12-29)
 
-- Diorama can be translated: the window and the tray menu take their texts from one file per language (`apps/diorama-ui/locales`), follow the system's language, and Settings → Language chooses another once there is one. How to add a language is in `apps/diorama-ui/locales/README.md`. Asked for in #3.
 - Security: the JavaScript engine that runs wallpapers' scripts is updated. The one in all earlier versions has memory errors that a malicious wallpaper's script could use to run code outside the sandbox (RUSTSEC-2026-0709). serde_json and zbus are updated for their advisories too.
+- Diorama can be translated: the window and the tray menu take their texts from one file per language (`apps/diorama-ui/locales`), follow the system's language, and Settings → Language chooses another once there is one. How to add a language is in `apps/diorama-ui/locales/README.md`. Asked for in #3.
 
 ## 1.4.0 (2026-11-30)
 
