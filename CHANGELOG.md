@@ -2,6 +2,10 @@
 
 All notable changes to Diorama are listed here. Versions follow [Semantic Versioning](https://semver.org); before 1.0, minor versions may change behaviour.
 
+## Unreleased
+
+- Security: the JavaScript engine that runs wallpapers' scripts is updated. The one in all earlier versions has memory errors that a malicious wallpaper's script could use to run code outside the sandbox (RUSTSEC-2026-0709). serde_json and zbus are updated for their advisories too.
+
 ## 1.4.0 (2026-11-30)
 
 - The editor: values worked out by scripts (JavaScript, in a sandbox), and effects written as WGSL shaders of your own. Loops in shaders are bounded, so one that never ends cannot hang the graphics card.
